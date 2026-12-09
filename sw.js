@@ -2,7 +2,7 @@
 // page keeps working with no network at all (for example at an event booth).
 // Bump CACHE whenever a file in PRECACHE changes.
 
-const CACHE = 'skill-ceiling-v1';
+const CACHE = 'skill-ceiling-v2';
 
 const PRECACHE = [
   './',
@@ -15,6 +15,7 @@ const PRECACHE = [
   'src/board.js',
   'src/util.js',
   'src/rng.js',
+  'src/daily.js',
   'src/run.js',
   'src/bot.js',
   'src/scoring.js',

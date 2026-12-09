@@ -548,11 +548,104 @@ async function main() {
     await phone.goto('about:blank');
     await game.front();
 
+    // ---- 7b. daily challenge: the switch, its keys, a daily run, its own lists ----
+    await game.size(1920, 1080);
+    await game.goto(`${base}/index.html?attract=0`);
+    s = await waitMode(game, 'title');
+    const today = await game.eval('(() => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })()');
+    const dailyState = () => game.eval("({ on: document.getElementById('btn-daily').getAttribute('aria-checked'), focused: document.activeElement && document.activeElement.id })");
+    const offAtStart = await dailyState();
+    await sleep(500);
+    await game.eval("document.getElementById('btn-daily').focus()");
+    await game.space();
+    await sleep(200);
+    const afterSpace = { ...(await dailyState()), mode: (await game.snap()).mode };
+    await game.eval('document.activeElement.blur()');
+    await game.letter('D');
+    await sleep(200);
+    const afterD = await dailyState();
+    await game.clickOn('#btn-daily');
+    await sleep(200);
+    const afterClick = await dailyState();
+    check('the daily switch starts off and works with Space on focus, the D key and a mouse click', () => {
+      assert.equal(offAtStart.on, 'false');
+      assert.deepEqual(afterSpace, { on: 'true', focused: 'btn-daily', mode: 'title' }, 'Space on the focused switch flips it and starts nothing');
+      assert.equal(afterD.on, 'false');
+      assert.equal(afterClick.on, 'true');
+      assert.notEqual(afterClick.focused, 'btn-daily', 'a mouse click leaves no focus behind');
+    });
+    await game.reload();
+    s = await waitMode(game, 'title');
+    const afterReload = await dailyState();
+    const dailyTitle = await game.eval("document.getElementById('title-board-title').textContent");
+    check('the daily switch is still on after a reload, and the title shows the daily list', () => {
+      assert.equal(afterReload.on, 'true');
+      assert.equal(s.dailySwitch, true);
+      assert.equal(dailyTitle, "TODAY'S DAILY TOP 5");
+    });
+    await game.size(1366, 768);
+    await sleep(600);
+    const dailyLaptopOver = await overflowing(game, '#screen-title', true);
+    await game.shot('22-title-daily-1366x768.png');
+    await game.size(1920, 1080);
+    await sleep(300);
+    check('with the daily switch on, the title screen still fits a 1366x768 laptop', () => { assert.deepEqual(dailyLaptopOver, []); });
+
+    await game.goto(`${base}/index.html?attract=0&seed=abc`);
+    await waitMode(game, 'title');
+    await sleep(600);
+    await game.space();
+    s = await waitMode(game, 'run');
+    check('an explicit ?seed= wins over the daily switch', () => { assert.equal(s.daily, null); });
+    await game.escape();
+
+    await game.goto(`${base}/index.html?attract=0`);
+    await waitMode(game, 'title');
+    await sleep(600);
+    await game.space();
+    s = await waitMode(game, 'run');
+    check("with the switch on, a run is the daily challenge of today's date", () => { assert.equal(s.daily, today); });
+    s = await playWithRealInput(game, {});
+    await sleep(1600);
+    const badge = await game.eval("(() => { const b = document.getElementById('result-daily'); return { text: b.textContent, hidden: b.classList.contains('hidden') }; })()");
+    await game.shot('23-result-daily-1080p.png');
+    check('the result screen says it was the daily challenge and shows the date', () => {
+      assert.deepEqual(badge, { text: `DAILY CHALLENGE · ${today}`, hidden: false });
+    });
+    for (const ch of 'DAY') await game.letter(ch);
+    await game.enter();
+    await waitFor(async () => (await game.snap()).saved, 'the daily score to be saved');
+    stored = await storedScores(game);
+    const savedTexts = await game.eval("[document.getElementById('saved-title').textContent, document.getElementById('saved-place').textContent]");
+    check('a daily score is saved with its date and ranked in the daily list', () => {
+      const mine = stored.find((e) => e.tag === 'DAY');
+      assert.ok(mine, stored.map((e) => e.tag).join(','));
+      assert.equal(mine.daily, today);
+      assert.equal(stored.filter((e) => !e.daily).length, 1, 'the normal phone run is still there, without a date');
+      assert.deepEqual(savedTexts, [`DAILY · ${today}`, "1st of 1 in today's daily"]);
+    });
+    await sleep(600);
+    await game.escape();
+    await waitMode(game, 'title');
+    const dailyTitleRows = await game.eval("document.querySelectorAll('#title-board li').length");
+    const boardDaily = await waitFor(async () => {
+      const v = await board.eval('({ view: window.skillCeilingBoard.view(), rows: window.skillCeilingBoard.rows(), mode: document.getElementById("board-mode").textContent })');
+      return v.view === 'daily' ? v : null;
+    }, 'the board to rotate to the daily list', 30000);
+    check('the daily score shows on the title and in the DAILY page of the board window', () => {
+      assert.equal(dailyTitleRows, 1);
+      assert.deepEqual(boardDaily, { view: 'daily', rows: 1, mode: 'DAILY' });
+    });
+    await board.front();
+    await sleep(600);
+    await board.shot('24-live-board-daily-1080p.png');
+    await game.front();
+
     // ---- 8. offline: with the files cached, the game loads with the server stopped ----
     game.allowNetFail = true;
     await game.goto(`${base}/index.html?attract=0&sw=1`);
     await game.eval('navigator.serviceWorker.ready.then(() => true)');
-    await waitFor(() => game.eval("caches.open('skill-ceiling-v1').then((c) => c.keys()).then((k) => k.length >= 27)"), 'the offline cache to fill');
+    await waitFor(() => game.eval("caches.open('skill-ceiling-v2').then((c) => c.keys()).then((k) => k.length >= 28)"), 'the offline cache to fill');
     server.kill();
     await sleep(500);
     const serverDown = await fetch(`${base}/index.html`).then(() => false).catch(() => true);
@@ -560,7 +653,7 @@ async function main() {
     s = await waitMode(game, 'title');
     check('with the server stopped, the cached game still loads and shows the saved scores', () => {
       assert.equal(serverDown, true);
-      assert.equal(s.entries, 1); // the phone run saved after the board was cleared
+      assert.equal(s.entries, 2); // the phone run saved after the board was cleared, and the daily run
     });
     await sleep(700); // a new screen ignores presses for a moment
     await game.space();

@@ -20,7 +20,9 @@ export const FLICK_CFG = Object.freeze({
 function spawn(s) {
   const { cfg, rng, arena } = s;
   const r = s.r;
-  const pad = cfg.margin + r;
+  // The spawn area uses the starting radius, not the current one, so target k
+  // lands on the same spot for every player of the same seed.
+  const pad = cfg.margin + cfg.r0;
   let x = arena.w / 2;
   let y = arena.h / 2;
   for (let i = 0; i < 24; i++) {

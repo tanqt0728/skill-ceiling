@@ -6,8 +6,8 @@ import { mulberry32, randInt, randRange, seedFromString } from '../src/rng.js';
 import {
   SKILLS, MAX_CEILING, RANKS, ceilingOf, cleanScores, rankFor, archetypeFor, coachNote, formatMeters,
 } from '../src/scoring.js';
-import { DRILLS, createRun, stepRun, inputRun, drillProgress } from '../src/run.js';
-import { ARENA, PORTRAIT, DT, playRun } from './helpers.mjs';
+import { DRILLS, createRun, stepRun, inputRun, drillProgress, drillSeed } from '../src/run.js';
+import { ARENA, PORTRAIT, DT, playRun, drillLayouts } from './helpers.mjs';
 
 // ---------- util and rng ----------
 
@@ -217,4 +217,32 @@ test('run: large and tiny time steps both finish cleanly', () => {
     assert.equal(run.done, true, `dt ${dt}`);
     assert.equal(run.scores.length, 5);
   }
+});
+
+test('run: one seed gives every player the same drills, however they play', () => {
+  for (const seed of [42, 9001]) {
+    const weak = drillLayouts(seed, 0.1);
+    const strong = drillLayouts(seed, 0.95);
+    const idle = drillLayouts(seed, null);
+    for (const other of [strong, idle]) {
+      assert.deepEqual(other.react, weak.react, `seed ${seed}: SNAP`);
+      assert.deepEqual(other.flick, weak.flick, `seed ${seed}: FLICK targets`);
+      assert.deepEqual(other.track, weak.track, `seed ${seed}: TRACK path`);
+      assert.deepEqual(other.aware, weak.aware, `seed ${seed}: RADAR dots`);
+      assert.deepEqual(other.timing, weak.timing, `seed ${seed}: SYNC ring`);
+    }
+    assert.equal(weak.react.length, 5);
+    assert.equal(weak.flick.length, 8);
+    assert.equal(weak.aware.length, 3);
+  }
+});
+
+test('run: each drill gets its own seed, taken only from the run seed', () => {
+  for (const seed of [0, 1, 42, 0xffffffff]) {
+    const seeds = DRILLS.map((_, i) => drillSeed(seed, i));
+    assert.equal(new Set(seeds).size, DRILLS.length, `seed ${seed}`);
+    assert.ok(seeds.every((s) => Number.isInteger(s) && s >= 0 && s <= 0xffffffff));
+    assert.deepEqual(DRILLS.map((_, i) => drillSeed(seed, i)), seeds);
+  }
+  assert.notEqual(drillSeed(1, 0), drillSeed(2, 0));
 });

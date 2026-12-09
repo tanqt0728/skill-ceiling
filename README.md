@@ -8,6 +8,7 @@ are and what to practice next.
 - No tutorial. Each drill gets one sentence, then you play it.
 - Mouse, touch or keyboard. Runs in any modern browser from static files.
 - Local leaderboard with a live board view for a second monitor. **No internet, no server, no accounts.**
+- A daily challenge: the same five drills for everybody on the same date, with its own board.
 - Original name, art, sound and text. No third-party assets and no dependencies (see [ASSETS.md](ASSETS.md)).
 
 ## The five drills
@@ -25,6 +26,20 @@ result screen shows your **ceiling**, a rank (Ground Fog up to Stratosphere), a 
 from your strongest skill (The Opener, The Sharpshooter, The Anchor, The Shot-Caller, The Closer, The Flex) and a
 one-line coach's note about your weakest skill.
 
+## Daily challenge
+
+The title screen has a **Daily challenge** switch next to START (click or tap it, or press `D`). It stays as it was
+left, also after a reload. While it is on, every run uses the drills of the day: the seed comes from the local
+calendar date (YYYY-MM-DD), so every player on the same date gets exactly the same five drills, however they play.
+
+- Daily scores have their own list: "Today's daily top 5" on the title screen, the board after saving, and a DAILY
+  page in the board view's rotation. They are not mixed into the normal TODAY and ALL-TIME lists.
+- The result screen says DAILY CHALLENGE and shows the date.
+- A run belongs to the date it started on. A daily run that ends just after midnight is stored under the day before.
+- The demo and `?bot=1` runs are never daily, and an explicit `?seed=` wins over the switch.
+- The drill layouts scale with the shape of the screen, so the same date looks the same on screens of the same shape
+  (one booth station), but a phone in portrait places targets differently from a wide monitor.
+
 ## Controls
 
 | Input | What it does |
@@ -32,6 +47,7 @@ one-line coach's note about your weakest skill.
 | Mouse | Move to aim, click to act |
 | Touch | Tap to act, drag to track |
 | Keyboard | Arrow keys or WASD move a crosshair, Space or Enter acts |
+| `D` on the title screen | Daily challenge on or off |
 | `M` | Sound on or off |
 | `F` | Full screen |
 | `Esc` | Leave the current run |
@@ -53,7 +69,8 @@ Useful addresses:
 
 - `/index.html` is the game.
 - `/board.html` is the live board for a second screen.
-- `/index.html?seed=anything` repeats the same drill patterns every run (for a fair head-to-head).
+- `/index.html?seed=anything` repeats the same drill patterns every run (for a fair head-to-head). Each drill has its
+  own random stream, so the drills stay the same however the earlier ones went.
 - `/index.html?attract=0` turns the idle demo off.
 
 ## Booth set-up
@@ -76,8 +93,9 @@ What the station does by itself:
 - Each new screen ignores presses for a moment, so the last press of one player cannot start the next player's run.
 - The screen is kept awake where the browser supports the Screen Wake Lock API.
 
-Staff panel: booth name, sound switches, export the scores as CSV (for prize draws) or as a JSON backup, import a
-backup, clear today's scores, clear all scores. Tags are three letters or digits; a short list of rude tags is
+Staff panel: booth name, sound switches, export the scores as CSV (for prize draws; the last column, `daily`, holds
+the date of daily-challenge runs) or as a JSON backup, import a backup, clear today's scores (normal and daily), clear
+all scores. Tags are three letters or digits; a short list of rude tags is
 replaced automatically.
 
 ## Offline
@@ -96,15 +114,15 @@ npm run smoke    # end-to-end test in a headless Chrome or Edge
 ```
 
 `npm test` covers the five drills, scoring, ranks, the leaderboard, CSV and backup handling, the skill chart, the
-scripted player, and a few repository checks (the offline cache lists every file, no remote files, no personal
+scripted player, the daily challenge (date to seed, the same drills for every player of a seed, daily lists), and a few repository checks (the offline cache lists every file, no remote files, no personal
 data).
 
 `npm run smoke` needs Chrome or Edge installed (set `CHROME_PATH` if it is somewhere unusual). It starts the server
 and a headless browser with a throw-away profile, then plays the game through the DevTools Protocol with real
 mouse, touch and keyboard events: a full run at 1920x1080, a check that the synthesized sound produces a signal,
 saving a score, the live board in a second window, keyboard aiming, several runs back to back with a memory check,
-the idle demo, the staff panel, layout checks at three screen sizes, a phone-sized touch run, and a reload with the
-server stopped. It fails on any console error, exception or failed request. Add `--shots <folder>` to save
+the idle demo, the staff panel, layout checks at three screen sizes, a phone-sized touch run, a daily-challenge run
+(the switch by key and mouse, its own lists on the title and the board), and a reload with the server stopped. It fails on any console error, exception or failed request. Add `--shots <folder>` to save
 screenshots and `--soak 20` to play more runs.
 
 ## How the code is organized
@@ -113,6 +131,7 @@ screenshots and `--soak 20` to play more runs.
 index.html, board.html, styles.css   pages and styles
 src/drills/*.js                      the five drills: pure state machines (create, step, input, score)
 src/run.js                           the sequence of a run: intro card, drill, score card, repeat
+src/daily.js                         daily challenge: date to seed, which seed a run uses
 src/scoring.js                       ceiling, ranks, player types, coach's notes
 src/leaderboard.js                   score list, tags, day filter, CSV, backup, storage adapter
 src/bot.js                           scripted player for the idle demo and the tests
@@ -136,6 +155,8 @@ All tuning numbers sit in a frozen config object at the top of each drill file.
 
 - The live board works between windows of one browser on one PC. Two PCs do not share a board.
 - Scores live in that browser's storage. Clearing site data clears the board; use **Export backup** first.
+- After an update, reload every open window (game and board). A window still running an older version does not know
+  the daily-challenge date, and if it saves a score it stores every daily run as a normal one.
 - The difficulty numbers were set by reasoning and by simulated players, not by a play test with real people.
   Expect to adjust them after the first real session.
 - Keyboard aiming works in every drill, but FLICK and TRACK are easier with a mouse or a finger.

@@ -2,7 +2,7 @@
 // game window and updates the moment a score is saved. No network is used:
 // both windows only need to be open in the same browser on the same machine.
 
-import { loadEntries, loadSettings, entriesForDay, sortEntries, dayKey } from './leaderboard.js';
+import { loadEntries, loadSettings, entriesForDay, dailyForDay, normalEntries, dayKey } from './leaderboard.js';
 import { formatMeters } from './scoring.js';
 import { esc } from './markup.js';
 import { radarSVG } from './radar.js';
@@ -11,6 +11,7 @@ import { createSky, drawSky } from './render/sky.js';
 
 const ROWS = 10;
 const ROTATE_SECONDS = 12;
+const VIEWS = ['today', 'daily', 'all']; // the order the board rotates through
 const byId = (id) => document.getElementById(id);
 
 const store = (() => {
@@ -24,7 +25,22 @@ const store = (() => {
 
 let entries = [];
 let known = null; // ids already shown, so new ones can be animated
-let showAll = false;
+let view = 'today';
+let rotateNext = false; // set by the rotation timer: move on at the next render
+
+/**
+ * The view after `current` among the ones that have something to show.
+ * TODAY is always available, so there is always an answer.
+ * @param {string} current
+ * @param {Set<string>} available
+ */
+function nextView(current, available) {
+  for (let i = 1; i <= VIEWS.length; i++) {
+    const v = VIEWS[(VIEWS.indexOf(current) + i) % VIEWS.length];
+    if (available.has(v)) return v;
+  }
+  return 'today';
+}
 
 function rowsHTML(list, freshIds) {
   const rows = [];
@@ -43,24 +59,30 @@ function render() {
   const settings = loadSettings(store);
   entries = loadEntries(store);
   const now = Date.now();
-  const today = entriesForDay(entries, now);
-  const hasOlder = entries.length > today.length;
-  if (!hasOlder) showAll = false;
-  const list = showAll ? sortEntries(entries) : today;
+  const day = dayKey(now);
+  const lists = { today: entriesForDay(entries, now), daily: dailyForDay(entries, day), all: normalEntries(entries) };
+  const available = new Set(['today']);
+  if (lists.daily.length) available.add('daily');
+  if (lists.all.length > lists.today.length) available.add('all');
+  if (rotateNext) view = nextView(view, available);
+  else if (!available.has(view)) view = 'today';
+  rotateNext = false;
+  const list = lists[view];
 
   const ids = new Set(entries.map((e) => e.id));
   const fresh = new Set(known ? [...ids].filter((id) => !known.has(id)) : []);
   known = ids;
 
   byId('board-list').innerHTML = rowsHTML(list, fresh);
-  byId('board-mode').textContent = showAll ? 'ALL-TIME' : 'TODAY';
-  byId('board-count').textContent = `${list.length} run${list.length === 1 ? '' : 's'}`;
+  const runs = `${list.length} run${list.length === 1 ? '' : 's'}`;
+  byId('board-mode').textContent = { today: 'TODAY', daily: 'DAILY', all: 'ALL-TIME' }[view];
+  byId('board-count').textContent = view === 'daily' ? `${day} · ${runs}` : runs;
 
   const booth = byId('booth-name');
   booth.textContent = settings.booth;
   booth.classList.toggle('hidden', !settings.booth);
 
-  const latest = today.reduce((a, b) => (!a || b.ts > a.ts ? b : a), null);
+  const latest = [...lists.today, ...lists.daily].reduce((a, b) => (!a || b.ts > a.ts ? b : a), null);
   byId('latest-tag').textContent = latest ? latest.tag : '---';
   byId('latest-score').textContent = formatMeters(latest ? latest.score : 0);
   byId('latest-kind').textContent = latest ? latest.archetype : 'Waiting for the first run';
@@ -68,7 +90,7 @@ function render() {
   const top = list[0];
   byId('radar-title').textContent = top ? `${top.tag}'S SKILLS (NO. 1)` : "TOP PLAYER'S SKILLS";
   byId('board-radar').innerHTML = radarSVG(top ? top.skills : [0, 0, 0, 0, 0]);
-  byId('board-clock').textContent = dayKey(now);
+  byId('board-clock').textContent = day;
 }
 
 // ---- live updates ----
@@ -76,7 +98,7 @@ window.addEventListener('storage', render);
 if ('BroadcastChannel' in window) new BroadcastChannel('skill-ceiling').addEventListener('message', render);
 setInterval(render, 5000); // safety net, and rolls the board over at midnight
 setInterval(() => {
-  showAll = !showAll;
+  rotateNext = true;
   render();
 }, ROTATE_SECONDS * 1000);
 
@@ -108,4 +130,7 @@ resize();
 render();
 requestAnimationFrame(frame);
 
-window.skillCeilingBoard = { rows: () => [...document.querySelectorAll('#board-list li:not(.empty)')].length };
+window.skillCeilingBoard = {
+  rows: () => [...document.querySelectorAll('#board-list li:not(.empty)')].length,
+  view: () => view,
+};

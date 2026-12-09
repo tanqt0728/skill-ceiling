@@ -2,6 +2,7 @@
 // Nothing here talks to a network: scores live in the browser's localStorage.
 
 import { cleanScores, ceilingOf, MAX_CEILING } from './scoring.js';
+import { isDayKey } from './daily.js';
 
 export const SCORES_KEY = 'skill-ceiling.scores.v1';
 export const SETTINGS_KEY = 'skill-ceiling.settings.v1';
@@ -39,6 +40,9 @@ export function normalizeEntry(e) {
     skills,
     archetype: String(e.archetype || '').replace(/[^\w '-]/g, '').slice(0, 24),
     ts,
+    // Daily-challenge runs carry their date. Older entries have no such key and
+    // stay exactly as they were; a broken date turns the run into a normal one.
+    ...(isDayKey(e.daily) ? { daily: e.daily } : {}),
   };
 }
 
@@ -64,14 +68,26 @@ export function dayKey(ts, offsetMinutes = new Date(ts).getTimezoneOffset()) {
   return new Date(ts - offsetMinutes * 60000).toISOString().slice(0, 10);
 }
 
+/** Normal runs of the local day of `now`, best first. Daily-challenge runs are left out. */
 export function entriesForDay(entries, now, offsetMinutes = new Date(now).getTimezoneOffset()) {
   const key = dayKey(now, offsetMinutes);
-  return sortEntries(entries.filter((e) => dayKey(e.ts, offsetMinutes) === key));
+  return sortEntries(entries.filter((e) => !e.daily && dayKey(e.ts, offsetMinutes) === key));
 }
 
+/** Daily-challenge runs of one date (YYYY-MM-DD), best first. */
+export function dailyForDay(entries, day) {
+  return sortEntries(entries.filter((e) => e.daily === day));
+}
+
+/** Every normal run, best first. Daily-challenge runs are left out. */
+export function normalEntries(entries) {
+  return sortEntries(entries.filter((e) => !e.daily));
+}
+
+/** Removes the day's normal runs (by time) and the day's daily-challenge runs (by date). */
 export function removeDay(entries, now, offsetMinutes = new Date(now).getTimezoneOffset()) {
   const key = dayKey(now, offsetMinutes);
-  return sortEntries(entries.filter((e) => dayKey(e.ts, offsetMinutes) !== key));
+  return sortEntries(entries.filter((e) => dayKey(e.ts, offsetMinutes) !== key && e.daily !== key));
 }
 
 export function mergeEntries(a, b, max = MAX_ENTRIES) {
@@ -89,9 +105,9 @@ const csvCell = (v) => {
 };
 
 export function toCSV(entries) {
-  const head = 'rank,tag,ceiling_m,reaction,aim,tracking,awareness,timing,type,time_utc';
+  const head = 'rank,tag,ceiling_m,reaction,aim,tracking,awareness,timing,type,time_utc,daily';
   const rows = mergeEntries([], entries, Infinity).map((e, i) =>
-    [i + 1, e.tag, e.score, ...e.skills, e.archetype, new Date(e.ts).toISOString()].map(csvCell).join(','),
+    [i + 1, e.tag, e.score, ...e.skills, e.archetype, new Date(e.ts).toISOString(), e.daily || ''].map(csvCell).join(','),
   );
   return [head, ...rows].join('\n') + '\n';
 }
@@ -128,7 +144,7 @@ export function saveEntries(storage, entries) {
   }
 }
 
-export const DEFAULT_SETTINGS = Object.freeze({ booth: '', sound: true, attractSound: false });
+export const DEFAULT_SETTINGS = Object.freeze({ booth: '', sound: true, attractSound: false, daily: false });
 
 export function sanitizeBooth(raw) {
   return String(raw == null ? '' : raw).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
@@ -141,6 +157,7 @@ export function loadSettings(storage) {
       booth: sanitizeBooth(data.booth),
       sound: data.sound !== false,
       attractSound: data.attractSound === true,
+      daily: data.daily === true,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -153,6 +170,7 @@ export function saveSettings(storage, settings) {
       booth: sanitizeBooth(settings.booth),
       sound: settings.sound !== false,
       attractSound: settings.attractSound === true,
+      daily: settings.daily === true,
     }));
     return true;
   } catch {

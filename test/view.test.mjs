@@ -56,6 +56,8 @@ test('markup: place text uses the right ordinal', () => {
   assert.equal(placeText(21, 40), '21st of 40 today');
   assert.equal(placeText(112, 200), '112th of 200 today');
   assert.equal(placeText(0, 5), '');
+  assert.equal(placeText(2, 9, "in today's daily"), "2nd of 9 in today's daily");
+  assert.equal(placeText(0, 9, "in today's daily"), '');
 });
 
 // ---------- radar chart ----------

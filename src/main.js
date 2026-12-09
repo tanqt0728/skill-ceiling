@@ -2,12 +2,13 @@
 // All rules of the game live in the pure modules this file imports.
 
 import { clamp, makeArena } from './util.js';
-import { mulberry32, seedFromString } from './rng.js';
+import { mulberry32 } from './rng.js';
+import { chooseSeed } from './daily.js';
 import { DRILLS, RUN_CFG, createRun, stepRun, inputRun, drillProgress, currentDrill } from './run.js';
 import { createBot } from './bot.js';
 import { SKILLS, METERS_PER_POINT, ceilingOf, rankFor, archetypeFor, coachNote, formatMeters } from './scoring.js';
 import {
-  addEntry, entriesForDay, removeDay, mergeEntries, rankOf, toCSV, parseImport, makeId,
+  addEntry, entriesForDay, dailyForDay, removeDay, mergeEntries, rankOf, toCSV, parseImport, makeId,
   loadEntries, saveEntries, loadSettings, saveSettings, sanitizeBooth, sanitizeTag, dayKey,
 } from './leaderboard.js';
 import { boardRowsHTML, placeText } from './markup.js';
@@ -79,7 +80,10 @@ const game = {
   keyHold: 0,
   lastInput: 0,
   afterDemo: false,
-  result: null, // { scores, ceiling, shown, entryId, saved }
+  result: null, // { scores, ceiling, shown, entryId, saved, type, daily }
+  daily: null, // date (YYYY-MM-DD) of the daily challenge being played, or null
+  titleDay: '', // the date the title screen was last drawn for
+  dayCheckAt: 0,
   frameAt: 0,
   acc: 0,
 };
@@ -138,11 +142,22 @@ function setMode(mode) {
 
 const sinceMode = () => game.time - game.modeAt;
 const today = () => entriesForDay(entries, Date.now());
+const todayDaily = () => dailyForDay(entries, dayKey(Date.now()));
 
 function renderTitleBoard() {
-  const list = today();
+  const day = dayKey(Date.now());
+  const daily = settings.daily;
+  game.titleDay = day;
+  const list = daily ? todayDaily() : today();
+  byId('title-board-title').textContent = daily ? "TODAY'S DAILY TOP 5" : "TODAY'S TOP 5";
   byId('title-board').innerHTML = boardRowsHTML(list, { limit: 5 });
-  byId('title-board-empty').classList.toggle('hidden', list.length > 0);
+  const empty = byId('title-board-empty');
+  empty.innerHTML = daily ? 'No daily scores yet today.<br>Set the first one.' : 'No scores yet today.<br>Set the first one.';
+  empty.classList.toggle('hidden', list.length > 0);
+  const toggle = byId('btn-daily');
+  toggle.setAttribute('aria-checked', String(daily));
+  toggle.classList.toggle('on', daily);
+  byId('daily-date').textContent = daily ? `${day} · same drills for everyone` : 'Same drills for everyone today';
   const booth = byId('booth-name');
   booth.textContent = settings.booth;
   booth.classList.toggle('hidden', !settings.booth);
@@ -155,6 +170,7 @@ function showTitle(afterDemo = false) {
   game.bot = null;
   game.demo = false;
   game.result = null;
+  game.daily = null;
   game.afterDemo = afterDemo;
   game.altTarget = 0;
   game.keys.clear();
@@ -203,7 +219,12 @@ function startRun(demo = false) {
   setMode(demo ? 'attract' : 'run'); // shows the HUD first, so the play area is measured with it in place
   game.run = null;
   resize();
-  const seed = opts.seed && !demo ? seedFromString(opts.seed) : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+  const { seed, daily } = chooseSeed({
+    demo, urlSeed: opts.seed, bot: opts.bot, daily: settings.daily,
+    day: dayKey(Date.now()), // fixed for the whole run, even across midnight
+    random: (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0,
+  });
+  game.daily = daily;
   game.run = createRun(seed, game.arena);
   game.demo = demo;
   game.bot = demo ? createBot(mulberry32(seed ^ 0x51ed), 0.55) : opts.bot ? createBot(mulberry32(seed ^ 0x51ed), opts.skill) : null;
@@ -229,7 +250,10 @@ function showResult() {
   const ceiling = ceilingOf(scores);
   const rank = rankFor(ceiling);
   const type = archetypeFor(scores);
-  game.result = { scores, ceiling, shown: 0, entryId: null, saved: false, type };
+  game.result = { scores, ceiling, shown: 0, entryId: null, saved: false, type, daily: game.daily };
+  const badge = byId('result-daily');
+  badge.textContent = game.daily ? `DAILY CHALLENGE · ${game.daily}` : '';
+  badge.classList.toggle('hidden', !game.daily);
   game.altTarget = ceiling;
   byId('result-ceiling').textContent = formatMeters(0);
   byId('result-rank').textContent = rank.name;
@@ -251,14 +275,19 @@ function saveScore() {
   const res = game.result;
   if (!res || res.saved) return;
   const now = Date.now();
-  const entry = { id: makeId(now, Math.random()), tag: sanitizeTag(tag.value), skills: res.scores, archetype: res.type.title, ts: now };
+  const entry = {
+    id: makeId(now, Math.random()), tag: sanitizeTag(tag.value), skills: res.scores, archetype: res.type.title, ts: now,
+    ...(res.daily ? { daily: res.daily } : {}),
+  };
   entries = addEntry(loadEntries(store), entry); // re-read first, another tab may have saved
   saveEntries(store, entries);
   if (channel) channel.postMessage({ type: 'scores', id: entry.id });
   res.saved = true;
   res.entryId = entry.id;
-  const list = today();
-  byId('saved-place').textContent = placeText(rankOf(list, entry.id), list.length);
+  const list = res.daily ? dailyForDay(entries, res.daily) : today();
+  const where = !res.daily ? 'today' : res.daily === dayKey(now) ? "in today's daily" : `in the ${res.daily} daily`;
+  byId('saved-title').textContent = res.daily ? `DAILY · ${res.daily}` : "TODAY'S BOARD";
+  byId('saved-place').textContent = placeText(rankOf(list, entry.id), list.length, where);
   byId('result-board').innerHTML = boardRowsHTML(list, { limit: 5, highlightId: entry.id });
   byId('save-box').classList.add('hidden');
   byId('saved-box').classList.remove('hidden');
@@ -466,6 +495,15 @@ function toggleSound() {
   if (settings.sound) audio.play('ui');
 }
 
+/** Flips the daily-challenge switch, stores it and tells the other windows. */
+function toggleDaily() {
+  settings = { ...settings, daily: !settings.daily };
+  saveSettings(store, settings);
+  if (channel) channel.postMessage({ type: 'settings' });
+  renderTitleBoard();
+  sfx('ui');
+}
+
 function toggleFullScreen() {
   const doc = document;
   if (doc.fullscreenElement) doc.exitFullscreen?.();
@@ -506,6 +544,12 @@ window.addEventListener('keydown', (e) => {
   if (key === 'f') return toggleFullScreen();
 
   if (game.mode === 'title') {
+    // A button that has keyboard focus (reached with Tab) gets the press itself.
+    if (isAction(e.key) && e.target instanceof Element && e.target.closest('#screen-title button')) return;
+    if (key === 'd') {
+      if (!e.repeat) toggleDaily();
+      return;
+    }
     if (isAction(e.key)) {
       e.preventDefault();
       if (sinceMode() > GUARD.title && !e.repeat) startRun(false);
@@ -571,7 +615,18 @@ byId('btn-again').addEventListener('click', () => {
   noteInput();
   if (game.mode === 'result' && game.result.saved && sinceMode() > GUARD.saved) startRun(false);
 });
+byId('btn-daily').addEventListener('click', () => {
+  noteInput();
+  if (game.mode === 'title') toggleDaily();
+});
 byId('btn-sound').addEventListener('click', () => { noteInput(); toggleSound(); });
+// After a mouse or touch click (detail > 0) a title button lets go of the focus,
+// so the next Space or Enter starts the run as before. A click made with the
+// keyboard (detail 0) keeps the focus for the next press.
+byId('screen-title').addEventListener('click', (e) => {
+  const button = e.target instanceof Element ? e.target.closest('button') : null;
+  if (button && e.detail > 0) button.blur();
+});
 byId('btn-full').addEventListener('click', () => { noteInput(); toggleFullScreen(); });
 
 // ---------- staff panel ----------
@@ -586,7 +641,7 @@ function openOperator() {
   byId('op-booth').value = settings.booth;
   byId('op-sound').checked = settings.sound;
   byId('op-attract').checked = settings.attractSound;
-  op.status(`${entries.length} score${entries.length === 1 ? '' : 's'} stored, ${today().length} today.`);
+  op.status(`${entries.length} score${entries.length === 1 ? '' : 's'} stored, ${today().length} today, ${todayDaily().length} daily today.`);
   resetConfirm();
   if (op.dialog.showModal) op.dialog.showModal();
   else op.dialog.setAttribute('open', '');
@@ -643,7 +698,7 @@ function confirmThen(button, action) {
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, cancel);
 
   const saveOps = () => {
-    settings = { booth: sanitizeBooth(byId('op-booth').value), sound: byId('op-sound').checked, attractSound: byId('op-attract').checked };
+    settings = { ...settings, booth: sanitizeBooth(byId('op-booth').value), sound: byId('op-sound').checked, attractSound: byId('op-attract').checked };
     saveSettings(store, settings);
     audio.setEnabled(settings.sound);
     if (channel) channel.postMessage({ type: 'settings' });
@@ -704,6 +759,12 @@ function update(dt) {
   }
   updateFx(fx, dt);
   game.altitude += (game.altTarget - game.altitude) * (1 - Math.exp(-2.6 * dt));
+
+  // Past midnight the title shows the new day's lists and date.
+  if (game.mode === 'title' && game.time - game.dayCheckAt >= 1) {
+    game.dayCheckAt = game.time;
+    if (dayKey(Date.now()) !== game.titleDay) renderTitleBoard();
+  }
 
   // Idle handling keeps the station ready for the next player.
   const idle = game.time - game.lastInput;
@@ -796,6 +857,8 @@ window.skillCeiling = {
     return {
       mode: game.mode,
       demo: game.demo,
+      daily: game.daily,
+      dailySwitch: settings.daily,
       phase: run ? run.phase : null,
       drill: run ? run.index : null,
       scores: run ? [...run.scores] : game.result ? [...game.result.scores] : [],

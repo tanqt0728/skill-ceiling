@@ -44,10 +44,15 @@ export function boardRowsHTML(sorted, opt = {}) {
     .join('');
 }
 
-/** "3rd of 41 today" */
-export function placeText(pos, total) {
+/**
+ * "3rd of 41 today", or "3rd of 9 in today's daily" with another `where`.
+ * @param {number} pos 1-based place, 0 when not on the board
+ * @param {number} total
+ * @param {string} [where]
+ */
+export function placeText(pos, total, where = 'today') {
   if (!pos) return '';
   const mod100 = pos % 100;
   const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[pos % 10] || 'th';
-  return `${pos}${suffix} of ${total} today`;
+  return `${pos}${suffix} of ${total} ${where}`;
 }

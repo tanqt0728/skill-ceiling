@@ -39,11 +39,17 @@
         </div>
         <p class="tagline">Five drills. Ninety seconds.<br><strong>How high can you climb?</strong></p>
         <ul id="chips" class="chips" aria-label="The five drills"></ul>
-        <button id="btn-start" class="btn btn-primary btn-start" type="button">START</button>
-        <p class="controls-hint">Mouse, touch or keyboard &middot; Space or Enter to start</p>
+        <div class="start-row">
+          <button id="btn-start" class="btn btn-primary btn-start" type="button">START</button>
+          <button id="btn-daily" class="btn btn-ghost daily-toggle" type="button" role="switch" aria-checked="false">
+            <span class="switch" aria-hidden="true"></span>
+            <span class="daily-text"><b>Daily challenge</b><small id="daily-date">Same drills for everyone today</small></span>
+          </button>
+        </div>
+        <p class="controls-hint">Mouse, touch or keyboard &middot; Space or Enter to start &middot; D for daily challenge</p>
       </section>
       <aside class="panel board-panel" aria-label="Today's top scores">
-        <h2>TODAY'S TOP 5</h2>
+        <h2 id="title-board-title">TODAY'S TOP 5</h2>
         <ol id="title-board" class="board-list"></ol>
         <p id="title-board-empty" class="board-empty hidden">No scores yet today.<br>Set the first one.</p>
       </aside>
@@ -83,6 +89,7 @@
   <main id="screen-result" class="screen hidden">
     <div class="result-grid">
       <section class="result-main">
+        <p id="result-daily" class="daily-badge hidden"></p>
         <p class="eyebrow">YOUR CEILING</p>
         <p id="result-ceiling" class="result-ceiling">0 m</p>
         <p id="result-rank" class="result-rank">Ground Fog</p>
