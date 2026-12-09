@@ -1,5 +1,5 @@
 // A run is the full session one player gets: five drills in a fixed order,
-// each with a short intro card and a short score card. Pure logic.
+// each with a short intro card and a short scorecard. Pure logic.
 
 import { mulberry32 } from './rng.js';
 import * as react from './drills/react.js';

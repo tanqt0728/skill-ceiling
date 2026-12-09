@@ -1,8 +1,8 @@
 # Skill Ceiling
 
-**The 90-second pro tryout.** A booth mini game: five quick drills measure the five things a competitive player
+**The 90-second pro tryout.** A booth mini-game: five quick drills measure the five things a competitive player
 trains (reaction, aim, tracking, awareness and timing), then tell you how high you climbed, what kind of player you
-are and what to practise next.
+are and what to practice next.
 
 - One run takes about 85 seconds. Nobody waits long, and the line keeps moving.
 - No tutorial. Each drill gets one sentence, then you play it.
@@ -18,9 +18,9 @@ are and what to practise next.
 | **FLICK** | Aim | Hit each target before it slips away. Every target appears far from the last one. | Hits in 13 seconds; a miss cancels half a hit. Targets shrink while you keep hitting. |
 | **TRACK** | Tracking | Keep your pointer on a drifting orb that speeds up and shrinks. | Share of the time you stayed on it. |
 | **RADAR** | Awareness | One, then two, then three dots light up. All dots then look the same and drift. When they stop, pick the lit ones. | Right picks out of six; a wrong pick cancels half a right one. |
-| **SYNC** | Timing | Press while the moving marker is inside the bright arc. Each hit reverses the marker and narrows the arc. | Points for each hit, more for dead centre. Pressing at random costs more than it earns. |
+| **SYNC** | Timing | Press while the moving marker is inside the bright arc. Each hit reverses the marker and narrows the arc. | Points for each hit, more for dead center. Pressing at random costs more than it earns. |
 
-Each drill gives 0 to 100 points. Every point is 20 metres of altitude, so a perfect run reaches 10,000 m. The
+Each drill gives 0 to 100 points. Every point is 20 meters of altitude, so a perfect run reaches 10,000 m. The
 result screen shows your **ceiling**, a rank (Ground Fog up to Stratosphere), a skill chart, a **player type** taken
 from your strongest skill (The Opener, The Sharpshooter, The Anchor, The Shot-Caller, The Closer, The Flex) and a
 one-line coach's note about your weakest skill.
@@ -101,13 +101,13 @@ data).
 
 `npm run smoke` needs Chrome or Edge installed (set `CHROME_PATH` if it is somewhere unusual). It starts the server
 and a headless browser with a throw-away profile, then plays the game through the DevTools Protocol with real
-mouse, touch and keyboard events: a full run at 1920x1080, a check that the synthesised sound produces a signal,
+mouse, touch and keyboard events: a full run at 1920x1080, a check that the synthesized sound produces a signal,
 saving a score, the live board in a second window, keyboard aiming, several runs back to back with a memory check,
 the idle demo, the staff panel, layout checks at three screen sizes, a phone-sized touch run, and a reload with the
 server stopped. It fails on any console error, exception or failed request. Add `--shots <folder>` to save
 screenshots and `--soak 20` to play more runs.
 
-## How the code is organised
+## How the code is organized
 
 ```
 index.html, board.html, styles.css   pages and styles
@@ -118,7 +118,7 @@ src/leaderboard.js                   score list, tags, day filter, CSV, backup, 
 src/bot.js                           scripted player for the idle demo and the tests
 src/radar.js, src/markup.js          pure builders for the skill chart and score rows
 src/render/*.js                      canvas drawing: sky, drills, effects
-src/audio.js                         synthesised sound and music (Web Audio)
+src/audio.js                         synthesized sound and music (Web Audio)
 src/main.js, src/board.js            browser glue: loop, input, screens, storage events
 sw.js, manifest.webmanifest          offline cache and install metadata
 serve.mjs                            static server for local use
@@ -147,6 +147,6 @@ This first version was written by an AI coding agent (Claude, through Claude Cod
 Tan, who set the goal, the constraints and the review points. The agent designed the game, wrote the code, the
 tests and this document, and checked the result with the test suites described above.
 
-## Licence
+## License
 
 [MIT](LICENSE). Copyright (c) 2026 David Tan.

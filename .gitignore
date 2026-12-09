@@ -3,3 +3,9 @@ smoke-shots/
 .DS_Store
 Thumbs.db
 *.log
+
+# JetBrains IDE: personal state stays out, shared project settings are committed
+.idea/workspace.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/dataSources*

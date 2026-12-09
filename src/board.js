@@ -3,7 +3,7 @@
 // both windows only need to be open in the same browser on the same machine.
 
 import { loadEntries, loadSettings, entriesForDay, sortEntries, dayKey } from './leaderboard.js';
-import { formatMetres } from './scoring.js';
+import { formatMeters } from './scoring.js';
 import { esc } from './markup.js';
 import { radarSVG } from './radar.js';
 import { LOGO } from './icons.js';
@@ -11,7 +11,7 @@ import { createSky, drawSky } from './render/sky.js';
 
 const ROWS = 10;
 const ROTATE_SECONDS = 12;
-const $ = (id) => document.getElementById(id);
+const byId = (id) => document.getElementById(id);
 
 const store = (() => {
   try {
@@ -32,7 +32,7 @@ function rowsHTML(list, freshIds) {
     const e = list[i];
     rows.push(
       e
-        ? `<li${freshIds.has(e.id) ? ' class="fresh"' : ''}><span class="pos">${i + 1}</span><span class="tag">${esc(e.tag)}</span><span class="kind">${esc(e.archetype)}</span><span class="score">${formatMetres(e.score)}</span></li>`
+        ? `<li${freshIds.has(e.id) ? ' class="fresh"' : ''}><span class="pos">${i + 1}</span><span class="tag">${esc(e.tag)}</span><span class="kind">${esc(e.archetype)}</span><span class="score">${formatMeters(e.score)}</span></li>`
         : `<li class="empty"><span class="pos">${i + 1}</span><span class="tag">---</span><span class="kind"></span><span class="score"></span></li>`,
     );
   }
@@ -52,23 +52,23 @@ function render() {
   const fresh = new Set(known ? [...ids].filter((id) => !known.has(id)) : []);
   known = ids;
 
-  $('board-list').innerHTML = rowsHTML(list, fresh);
-  $('board-mode').textContent = showAll ? 'ALL-TIME' : 'TODAY';
-  $('board-count').textContent = `${list.length} run${list.length === 1 ? '' : 's'}`;
+  byId('board-list').innerHTML = rowsHTML(list, fresh);
+  byId('board-mode').textContent = showAll ? 'ALL-TIME' : 'TODAY';
+  byId('board-count').textContent = `${list.length} run${list.length === 1 ? '' : 's'}`;
 
-  const booth = $('booth-name');
+  const booth = byId('booth-name');
   booth.textContent = settings.booth;
   booth.classList.toggle('hidden', !settings.booth);
 
   const latest = today.reduce((a, b) => (!a || b.ts > a.ts ? b : a), null);
-  $('latest-tag').textContent = latest ? latest.tag : '---';
-  $('latest-score').textContent = formatMetres(latest ? latest.score : 0);
-  $('latest-kind').textContent = latest ? latest.archetype : 'Waiting for the first run';
+  byId('latest-tag').textContent = latest ? latest.tag : '---';
+  byId('latest-score').textContent = formatMeters(latest ? latest.score : 0);
+  byId('latest-kind').textContent = latest ? latest.archetype : 'Waiting for the first run';
 
   const top = list[0];
-  $('radar-title').textContent = top ? `${top.tag}'S SKILLS (NO. 1)` : "TOP PLAYER'S SKILLS";
-  $('board-radar').innerHTML = radarSVG(top ? top.skills : [0, 0, 0, 0, 0]);
-  $('board-clock').textContent = dayKey(now);
+  byId('radar-title').textContent = top ? `${top.tag}'S SKILLS (NO. 1)` : "TOP PLAYER'S SKILLS";
+  byId('board-radar').innerHTML = radarSVG(top ? top.skills : [0, 0, 0, 0, 0]);
+  byId('board-clock').textContent = dayKey(now);
 }
 
 // ---- live updates ----
@@ -81,7 +81,7 @@ setInterval(() => {
 }, ROTATE_SECONDS * 1000);
 
 // ---- background ----
-const canvas = $('stage');
+const canvas = byId('stage');
 const ctx = canvas.getContext('2d');
 const sky = createSky(21);
 let width = 0;
@@ -102,7 +102,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 
-$('logo-mark').innerHTML = LOGO;
+byId('logo-mark').innerHTML = LOGO;
 window.addEventListener('resize', resize);
 resize();
 render();

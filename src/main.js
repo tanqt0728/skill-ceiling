@@ -5,7 +5,7 @@ import { clamp, makeArena } from './util.js';
 import { mulberry32, seedFromString } from './rng.js';
 import { DRILLS, RUN_CFG, createRun, stepRun, inputRun, drillProgress, currentDrill } from './run.js';
 import { createBot } from './bot.js';
-import { SKILLS, METRES_PER_POINT, ceilingOf, rankFor, archetypeFor, coachNote, formatMetres } from './scoring.js';
+import { SKILLS, METERS_PER_POINT, ceilingOf, rankFor, archetypeFor, coachNote, formatMeters } from './scoring.js';
 import {
   addEntry, entriesForDay, removeDay, mergeEntries, rankOf, toCSV, parseImport, makeId,
   loadEntries, saveEntries, loadSettings, saveSettings, sanitizeBooth, sanitizeTag, dayKey,
@@ -25,7 +25,7 @@ const IDLE = { title: 15, titleAfterDemo: 10, run: 25, result: 40 };
 const GUARD = { title: 0.4, result: 1.2, saved: 0.5 }; // seconds a new screen ignores presses
 const TAG_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-const $ = (id) => document.getElementById(id);
+const byId = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const opts = {
   bot: params.get('bot') === '1', // a scripted player plays the drills (used by the smoke test)
@@ -55,7 +55,7 @@ const channel = 'BroadcastChannel' in window ? new BroadcastChannel('skill-ceili
 
 // ---------- canvas and world ----------
 
-const canvas = $('stage');
+const canvas = byId('stage');
 const ctx = canvas.getContext('2d');
 const audio = createAudio();
 const sky = createSky(9);
@@ -87,7 +87,7 @@ const game = {
 audio.setEnabled(settings.sound);
 
 function stageRect() {
-  const hudPx = $('hud').offsetHeight || Math.round(Math.min(game.width, game.height) * 0.08);
+  const hudPx = byId('hud').offsetHeight || Math.round(Math.min(game.width, game.height) * 0.08);
   const pad = Math.round(Math.min(game.width, game.height) * 0.03);
   return { x: pad, y: hudPx + pad * 0.5, w: game.width - pad * 2, h: game.height - hudPx - pad * 1.5 };
 }
@@ -125,15 +125,15 @@ function setMode(mode) {
   game.mode = mode;
   game.modeAt = game.time;
   document.body.className = `mode-${mode}${game.pointer.source === 'key' ? ' input-key' : ''}`;
-  $('screen-title').classList.toggle('hidden', mode !== 'title');
-  $('screen-result').classList.toggle('hidden', mode !== 'result');
-  $('hud').classList.toggle('hidden', mode !== 'run' && mode !== 'attract');
-  $('demo-banner').classList.toggle('hidden', mode !== 'attract');
+  byId('screen-title').classList.toggle('hidden', mode !== 'title');
+  byId('screen-result').classList.toggle('hidden', mode !== 'result');
+  byId('hud').classList.toggle('hidden', mode !== 'run' && mode !== 'attract');
+  byId('demo-banner').classList.toggle('hidden', mode !== 'attract');
   if (mode !== 'run' && mode !== 'attract') {
-    $('card-intro').classList.add('hidden');
-    $('card-outro').classList.add('hidden');
+    byId('card-intro').classList.add('hidden');
+    byId('card-outro').classList.add('hidden');
   }
-  if (document.activeElement && document.activeElement !== document.body && !$('operator').open) document.activeElement.blur();
+  if (document.activeElement && document.activeElement !== document.body && !byId('operator').open) document.activeElement.blur();
 }
 
 const sinceMode = () => game.time - game.modeAt;
@@ -141,12 +141,12 @@ const today = () => entriesForDay(entries, Date.now());
 
 function renderTitleBoard() {
   const list = today();
-  $('title-board').innerHTML = boardRowsHTML(list, { limit: 5 });
-  $('title-board-empty').classList.toggle('hidden', list.length > 0);
-  const booth = $('booth-name');
+  byId('title-board').innerHTML = boardRowsHTML(list, { limit: 5 });
+  byId('title-board-empty').classList.toggle('hidden', list.length > 0);
+  const booth = byId('booth-name');
   booth.textContent = settings.booth;
   booth.classList.toggle('hidden', !settings.booth);
-  $('btn-sound').textContent = `Sound: ${settings.sound ? 'on' : 'off'}`;
+  byId('btn-sound').textContent = `Sound: ${settings.sound ? 'on' : 'off'}`;
 }
 
 function showTitle(afterDemo = false) {
@@ -168,31 +168,31 @@ function showTitle(afterDemo = false) {
 
 function showIntro() {
   const def = currentDrill(game.run);
-  $('intro-step').textContent = `DRILL ${game.run.index + 1} OF ${DRILLS.length}`;
-  $('intro-name').textContent = def.name;
-  $('intro-skill').textContent = `Tests your ${def.skill.toLowerCase()}`;
-  $('intro-hint').textContent = def.hint;
-  $('intro-control').textContent = def.control;
-  $('intro-icon').innerHTML = DRILL_ICONS[def.id];
-  $('card-outro').classList.add('hidden');
-  const card = $('card-intro');
+  byId('intro-step').textContent = `DRILL ${game.run.index + 1} OF ${DRILLS.length}`;
+  byId('intro-name').textContent = def.name;
+  byId('intro-skill').textContent = `Tests your ${def.skill.toLowerCase()}`;
+  byId('intro-hint').textContent = def.hint;
+  byId('intro-control').textContent = def.control;
+  byId('intro-icon').innerHTML = DRILL_ICONS[def.id];
+  byId('card-outro').classList.add('hidden');
+  const card = byId('card-intro');
   card.classList.add('hidden');
   void card.offsetWidth; // restart the entry animation
   card.classList.remove('hidden');
-  $('hud-step').textContent = `${game.run.index + 1} / ${DRILLS.length}`;
-  $('hud-name').textContent = def.name;
+  byId('hud-step').textContent = `${game.run.index + 1} / ${DRILLS.length}`;
+  byId('hud-name').textContent = def.name;
   sfx('whoosh');
 }
 
 function showOutro(score) {
   const def = currentDrill(game.run);
-  $('outro-skill').textContent = def.skill.toUpperCase();
-  $('outro-score').textContent = String(score);
-  $('outro-climb').textContent = `+${formatMetres(score * METRES_PER_POINT)}`;
-  $('outro-summary').textContent = game.run.summaries[game.run.summaries.length - 1] || '';
-  const meter = $('outro-meter');
+  byId('outro-skill').textContent = def.skill.toUpperCase();
+  byId('outro-score').textContent = String(score);
+  byId('outro-climb').textContent = `+${formatMeters(score * METERS_PER_POINT)}`;
+  byId('outro-summary').textContent = game.run.summaries[game.run.summaries.length - 1] || '';
+  const meter = byId('outro-meter');
   meter.style.width = '0%';
-  const card = $('card-outro');
+  const card = byId('card-outro');
   card.classList.remove('hidden');
   void card.offsetWidth;
   meter.style.width = `${score}%`;
@@ -231,16 +231,16 @@ function showResult() {
   const type = archetypeFor(scores);
   game.result = { scores, ceiling, shown: 0, entryId: null, saved: false, type };
   game.altTarget = ceiling;
-  $('result-ceiling').textContent = formatMetres(0);
-  $('result-rank').textContent = rank.name;
-  $('result-next').textContent = rank.nextName ? `${formatMetres(rank.toNext)} below ${rank.nextName}` : 'Top of the chart';
-  $('result-type').textContent = type.title;
-  $('result-type-line').textContent = type.line;
-  $('result-note').textContent = `Coach's note: ${coachNote(scores)}`;
-  $('radar').innerHTML = radarSVG(scores);
-  $('skill-list').innerHTML = SKILLS.map((s, i) => `<li><b>${scores[i]}</b>${s.label.toUpperCase()}</li>`).join('');
-  $('save-box').classList.remove('hidden');
-  $('saved-box').classList.add('hidden');
+  byId('result-ceiling').textContent = formatMeters(0);
+  byId('result-rank').textContent = rank.name;
+  byId('result-next').textContent = rank.nextName ? `${formatMeters(rank.toNext)} below ${rank.nextName}` : 'Top of the chart';
+  byId('result-type').textContent = type.title;
+  byId('result-type-line').textContent = type.line;
+  byId('result-note').textContent = `Coach's note: ${coachNote(scores)}`;
+  byId('radar').innerHTML = radarSVG(scores);
+  byId('skill-list').innerHTML = SKILLS.map((s, i) => `<li><b>${scores[i]}</b>${s.label.toUpperCase()}</li>`).join('');
+  byId('save-box').classList.remove('hidden');
+  byId('saved-box').classList.add('hidden');
   tag.set(opts.bot ? 'BOT' : 'AAA');
   setMode('result');
   game.lastInput = game.time;
@@ -258,10 +258,10 @@ function saveScore() {
   res.saved = true;
   res.entryId = entry.id;
   const list = today();
-  $('saved-place').textContent = placeText(rankOf(list, entry.id), list.length);
-  $('result-board').innerHTML = boardRowsHTML(list, { limit: 5, highlightId: entry.id });
-  $('save-box').classList.add('hidden');
-  $('saved-box').classList.remove('hidden');
+  byId('saved-place').textContent = placeText(rankOf(list, entry.id), list.length);
+  byId('result-board').innerHTML = boardRowsHTML(list, { limit: 5, highlightId: entry.id });
+  byId('save-box').classList.add('hidden');
+  byId('saved-box').classList.remove('hidden');
   game.modeAt = game.time; // restart the press guard
   game.lastInput = game.time;
   sfx('score', { score: 100 });
@@ -270,7 +270,7 @@ function saveScore() {
 // ---------- tag entry (three letters, arcade style) ----------
 
 const tag = (() => {
-  const root = $('tag-entry');
+  const root = byId('tag-entry');
   let letters = ['A', 'A', 'A'];
   let active = 0;
   const render = () => {
@@ -340,7 +340,7 @@ function onEvents(events) {
         showIntro();
         break;
       case 'drillStart':
-        $('card-intro').classList.add('hidden');
+        byId('card-intro').classList.add('hidden');
         clearFx(fx);
         if (game.bot) game.bot.reset();
         if (!quiet()) audio.musicStart(game.run.index);
@@ -369,7 +369,7 @@ function onEvents(events) {
         const y = e.y ?? cy;
         if (drill && drill.id === 'timing') {
           flash(fx, e.perfect ? COLOR.mint : COLOR.amber, 0.25);
-          if (e.perfect) floatText(fx, cx, cy - 0.4, 'DEAD CENTRE', COLOR.mint, 0.045);
+          if (e.perfect) floatText(fx, cx, cy - 0.4, 'DEAD CENTER', COLOR.mint, 0.045);
         } else {
           burst(fx, x, y, drill && drill.id === 'aware' ? COLOR.mint : COLOR.amber, 14, 0.6);
         }
@@ -473,7 +473,7 @@ function toggleFullScreen() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if ($('operator').open) return;
+  if (byId('operator').open) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   noteInput();
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -559,33 +559,33 @@ function moveKeyCursor(dt) {
 
 // ---------- buttons ----------
 
-$('btn-start').addEventListener('click', () => {
+byId('btn-start').addEventListener('click', () => {
   noteInput();
   if (game.mode === 'title' && sinceMode() > GUARD.title) startRun(false);
 });
-$('btn-save').addEventListener('click', () => {
+byId('btn-save').addEventListener('click', () => {
   noteInput();
   if (game.mode === 'result' && sinceMode() > GUARD.result) saveScore();
 });
-$('btn-again').addEventListener('click', () => {
+byId('btn-again').addEventListener('click', () => {
   noteInput();
   if (game.mode === 'result' && game.result.saved && sinceMode() > GUARD.saved) startRun(false);
 });
-$('btn-sound').addEventListener('click', () => { noteInput(); toggleSound(); });
-$('btn-full').addEventListener('click', () => { noteInput(); toggleFullScreen(); });
+byId('btn-sound').addEventListener('click', () => { noteInput(); toggleSound(); });
+byId('btn-full').addEventListener('click', () => { noteInput(); toggleFullScreen(); });
 
 // ---------- staff panel ----------
 
 const op = {
-  dialog: $('operator'),
-  status(text) { $('op-status').textContent = text; },
+  dialog: byId('operator'),
+  status(text) { byId('op-status').textContent = text; },
 };
 
 function openOperator() {
   if (op.dialog.open) return;
-  $('op-booth').value = settings.booth;
-  $('op-sound').checked = settings.sound;
-  $('op-attract').checked = settings.attractSound;
+  byId('op-booth').value = settings.booth;
+  byId('op-sound').checked = settings.sound;
+  byId('op-attract').checked = settings.attractSound;
   op.status(`${entries.length} score${entries.length === 1 ? '' : 's'} stored, ${today().length} today.`);
   resetConfirm();
   if (op.dialog.showModal) op.dialog.showModal();
@@ -614,10 +614,10 @@ function commitEntries(next, message) {
 let confirmTimer = 0;
 function resetConfirm() {
   clearTimeout(confirmTimer);
-  $('op-clear-day').textContent = "Clear today's scores";
-  $('op-clear-all').textContent = 'Clear all scores';
-  $('op-clear-day').dataset.armed = '';
-  $('op-clear-all').dataset.armed = '';
+  byId('op-clear-day').textContent = "Clear today's scores";
+  byId('op-clear-all').textContent = 'Clear all scores';
+  byId('op-clear-day').dataset.armed = '';
+  byId('op-clear-all').dataset.armed = '';
 }
 function confirmThen(button, action) {
   if (button.dataset.armed === '1') {
@@ -633,7 +633,7 @@ function confirmThen(button, action) {
 
 {
   // The Staff button needs a two-second hold, so a curious fan does not open it by accident.
-  const btn = $('btn-operator');
+  const btn = byId('btn-operator');
   let timer = 0;
   const cancel = () => { clearTimeout(timer); btn.textContent = 'Staff'; };
   btn.addEventListener('pointerdown', () => {
@@ -643,27 +643,27 @@ function confirmThen(button, action) {
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, cancel);
 
   const saveOps = () => {
-    settings = { booth: sanitizeBooth($('op-booth').value), sound: $('op-sound').checked, attractSound: $('op-attract').checked };
+    settings = { booth: sanitizeBooth(byId('op-booth').value), sound: byId('op-sound').checked, attractSound: byId('op-attract').checked };
     saveSettings(store, settings);
     audio.setEnabled(settings.sound);
     if (channel) channel.postMessage({ type: 'settings' });
     renderTitleBoard();
   };
-  $('op-booth').addEventListener('input', saveOps);
-  $('op-sound').addEventListener('change', saveOps);
-  $('op-attract').addEventListener('change', saveOps);
-  $('op-board').addEventListener('click', () => window.open('board.html', 'skill-ceiling-board'));
-  $('op-csv').addEventListener('click', () => {
+  byId('op-booth').addEventListener('input', saveOps);
+  byId('op-sound').addEventListener('change', saveOps);
+  byId('op-attract').addEventListener('change', saveOps);
+  byId('op-board').addEventListener('click', () => window.open('board.html', 'skill-ceiling-board'));
+  byId('op-csv').addEventListener('click', () => {
     download(`skill-ceiling-scores-${dayKey(Date.now())}.csv`, toCSV(entries), 'text/csv');
     op.status('CSV file saved to the downloads folder.');
   });
-  $('op-json').addEventListener('click', () => {
+  byId('op-json').addEventListener('click', () => {
     const body = JSON.stringify({ app: 'skill-ceiling', version: 1, exported: new Date().toISOString(), entries }, null, 2);
     download(`skill-ceiling-backup-${dayKey(Date.now())}.json`, body, 'application/json');
     op.status('Backup file saved to the downloads folder.');
   });
-  $('op-import').addEventListener('click', () => $('op-file').click());
-  $('op-file').addEventListener('change', async (e) => {
+  byId('op-import').addEventListener('click', () => byId('op-file').click());
+  byId('op-file').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
@@ -676,8 +676,8 @@ function confirmThen(button, action) {
       op.status(`Could not read that file: ${err.message}`);
     }
   });
-  $('op-clear-day').addEventListener('click', (e) => confirmThen(e.currentTarget, () => commitEntries(removeDay(entries, Date.now()), "Today's scores cleared.")));
-  $('op-clear-all').addEventListener('click', (e) => confirmThen(e.currentTarget, () => commitEntries([], 'All scores cleared.')));
+  byId('op-clear-day').addEventListener('click', (e) => confirmThen(e.currentTarget, () => commitEntries(removeDay(entries, Date.now()), "Today's scores cleared.")));
+  byId('op-clear-all').addEventListener('click', (e) => confirmThen(e.currentTarget, () => commitEntries([], 'All scores cleared.')));
   op.dialog.addEventListener('close', () => { game.lastInput = game.time; game.modeAt = game.time; });
 }
 
@@ -707,7 +707,7 @@ function update(dt) {
 
   // Idle handling keeps the station ready for the next player.
   const idle = game.time - game.lastInput;
-  if (game.mode === 'title' && opts.attract && !$('operator').open && idle > (game.afterDemo ? IDLE.titleAfterDemo : IDLE.title)) {
+  if (game.mode === 'title' && opts.attract && !byId('operator').open && idle > (game.afterDemo ? IDLE.titleAfterDemo : IDLE.title)) {
     startRun(true);
   } else if (game.mode === 'run' && !game.bot && idle > IDLE.run) {
     abortRun();
@@ -727,9 +727,9 @@ function render() {
       drawFx(ctx, fx, game.view);
       if (game.bot || game.pointer.source === 'key') drawCursor(ctx, game.view, game.pointer.x, game.pointer.y, game.bot ? COLOR.amber : COLOR.paper);
     }
-    $('hud-bar-fill').style.width = `${Math.round(drillProgress(run) * 1000) / 10}%`;
-    $('hud-alt').textContent = formatMetres(Math.round(game.altitude / 10) * 10);
-    if (run.phase === 'intro') $('intro-timer').style.transform = `scaleX(${clamp(1 - run.phaseT / RUN_CFG.intro)})`;
+    byId('hud-bar-fill').style.width = `${Math.round(drillProgress(run) * 1000) / 10}%`;
+    byId('hud-alt').textContent = formatMeters(Math.round(game.altitude / 10) * 10);
+    if (run.phase === 'intro') byId('intro-timer').style.transform = `scaleX(${clamp(1 - run.phaseT / RUN_CFG.intro)})`;
   }
   if (game.mode === 'result' && game.result) {
     const res = game.result;
@@ -738,7 +738,7 @@ function render() {
     const shown = Math.round((res.ceiling * eased) / 10) * 10;
     if (shown !== res.shown) {
       res.shown = shown;
-      $('result-ceiling').textContent = formatMetres(k >= 1 ? res.ceiling : shown);
+      byId('result-ceiling').textContent = formatMeters(k >= 1 ? res.ceiling : shown);
     }
   }
 }
@@ -764,8 +764,8 @@ function frame(ts) {
 
 // ---------- start-up ----------
 
-$('logo-mark').innerHTML = LOGO;
-$('chips').innerHTML = DRILLS.map((d) => `<li>${DRILL_ICONS[d.id]}${d.name}<small>${d.skill}</small></li>`).join('');
+byId('logo-mark').innerHTML = LOGO;
+byId('chips').innerHTML = DRILLS.map((d) => `<li>${DRILL_ICONS[d.id]}${d.name}<small>${d.skill}</small></li>`).join('');
 
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);
@@ -782,7 +782,7 @@ async function keepAwake() {
 }
 window.addEventListener('pointerdown', keepAwake);
 window.addEventListener('keydown', keepAwake);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void keepAwake(); });
 
 // Offline support: on https (or with ?sw=1 for local testing) cache the files once.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || params.get('sw') === '1')) {

@@ -1,4 +1,4 @@
-// All sound is synthesised with the Web Audio API. There are no audio files.
+// All sound is synthesized with the Web Audio API. There are no audio files.
 // Browsers only allow sound after a user gesture, so nothing plays before
 // unlock() has been called from a click, touch or key press.
 

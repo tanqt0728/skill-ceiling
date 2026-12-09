@@ -1,4 +1,4 @@
-// Turns five drill scores (0 to 100 each) into a ceiling in metres, a rank,
+// Turns five drill scores (0 to 100 each) into a ceiling in meters, a rank,
 // a player type and a coach's note. Pure functions only.
 
 export const SKILLS = Object.freeze([
@@ -9,8 +9,8 @@ export const SKILLS = Object.freeze([
   { id: 'timing', label: 'Timing', short: 'TMG' },
 ]);
 
-export const METRES_PER_POINT = 20;
-export const MAX_CEILING = SKILLS.length * 100 * METRES_PER_POINT; // 10,000 m
+export const METERS_PER_POINT = 20;
+export const MAX_CEILING = SKILLS.length * 100 * METERS_PER_POINT; // 10,000 m
 
 const cleanScore = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 0);
 
@@ -20,7 +20,7 @@ export function cleanScores(scores) {
 }
 
 export function ceilingOf(scores) {
-  return cleanScores(scores).reduce((a, b) => a + b, 0) * METRES_PER_POINT;
+  return cleanScores(scores).reduce((a, b) => a + b, 0) * METERS_PER_POINT;
 }
 
 export const RANKS = Object.freeze([
@@ -62,7 +62,7 @@ export function archetypeFor(scores) {
 }
 
 const TIPS = Object.freeze({
-  react: 'Reaction is your gap. Relax your hand and watch the centre, not the edges.',
+  react: 'Reaction is your gap. Relax your hand and watch the center, not the edges.',
   flick: 'Aim is your gap. Move in one clean motion, then click. Do not chase.',
   track: 'Tracking is your gap. Loosen your grip and follow with your arm, not your wrist.',
   aware: 'Awareness is your gap. Soften your focus and watch the whole screen at once.',
@@ -78,7 +78,7 @@ export function coachNote(scores) {
 }
 
 /** 7340 -> "7,340 m". Written by hand so it does not depend on the locale. */
-export function formatMetres(n) {
+export function formatMeters(n) {
   const v = Math.max(0, Math.round(n));
   return `${String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} m`;
 }

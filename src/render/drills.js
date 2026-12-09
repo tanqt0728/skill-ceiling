@@ -1,6 +1,6 @@
 // Canvas drawing for the five drills. Reads drill state, never changes it.
-// Shapes carry meaning as well as colour (circle = go, diamond = fake, tick
-// and cross marks), so the game does not depend on colour vision.
+// Shapes carry meaning as well as color (circle = go, diamond = fake, tick
+// and cross marks), so the game does not depend on color vision.
 
 import { clamp, TAU } from '../util.js';
 import { COLOR, font, withAlpha } from './theme.js';
@@ -228,7 +228,7 @@ function drawTiming(ctx, s, v, time, fx) {
   ctx.beginPath();
   ctx.arc(X(v, cx), Y(v, cy), R * v.s, s.phi - s.hw, s.phi + s.hw);
   ctx.stroke();
-  // Its dead centre.
+  // Its dead center.
   ctx.strokeStyle = COLOR.ink;
   ctx.lineWidth = Math.max(2, 0.006 * v.s);
   ctx.beginPath();

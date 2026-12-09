@@ -1,7 +1,7 @@
 {
   "name": "skill-ceiling",
   "version": "1.0.0",
-  "description": "Skill Ceiling: a 90-second, five-drill booth mini game that measures reaction, aim, tracking, awareness and timing, with a local leaderboard.",
+  "description": "Skill Ceiling: a 90-second, five-drill booth mini-game that measures reaction, aim, tracking, awareness and timing, with a local leaderboard.",
   "private": true,
   "type": "module",
   "license": "MIT",

@@ -359,7 +359,7 @@ async function main() {
       assert.equal(s.ceiling, s.scores.reduce((a, b) => a + b, 0) * 20);
     });
     log('real-input scores:', s.scores.join('/'), 'ceiling', s.ceiling);
-    check('the synthesised sound produces a real signal during play', () => { assert.ok(s.loudest > 0.02, `peak level ${s.loudest}`); });
+    check('the synthesized sound produces a real signal during play', () => { assert.ok(s.loudest > 0.02, `peak level ${s.loudest}`); });
     log('loudest audio sample seen during the run:', s.loudest.toFixed(3));
     await sleep(1600);
     await game.shot('10-result-1080p.png');
@@ -590,4 +590,7 @@ async function main() {
   log(`PASSED: ${results.length} checks`);
 }
 
-main();
+main().catch((err) => {
+  console.error('[smoke] crashed:', err);
+  process.exit(1);
+});

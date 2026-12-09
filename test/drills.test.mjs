@@ -377,7 +377,7 @@ test('timing: a press outside the window costs points and widens the window', ()
   assert.ok(Math.abs(s.hw - s.cfg.hw0) < 1e-9);
 });
 
-test('timing: an edge hit earns the base points, the centre earns full points', () => {
+test('timing: an edge hit earns the base points, the center earns full points', () => {
   const s = timing.create(mulberry32(3), ARENA);
   s.theta = s.phi - s.hw * 0.999;
   timing.input(s, down());

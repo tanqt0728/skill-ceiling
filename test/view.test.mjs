@@ -178,10 +178,10 @@ test('no personal data or machine paths in the repository', () => {
   }
 });
 
-test('licence and readme are in place', () => {
-  const licence = readFileSync(join(ROOT, 'LICENSE'), 'utf8');
-  assert.match(licence, /^MIT License/);
-  assert.match(licence, /Copyright \(c\) 2026 David Tan/);
+test('license and readme are in place', () => {
+  const license = readFileSync(join(ROOT, 'LICENSE'), 'utf8');
+  assert.match(license, /^MIT License/);
+  assert.match(license, /Copyright \(c\) 2026 David Tan/);
   assert.ok(existsSync(join(ROOT, 'README.md')));
   assert.ok(existsSync(join(ROOT, 'ASSETS.md')));
 });

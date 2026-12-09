@@ -8,7 +8,13 @@ export const DT = 1 / 120;
 export const ARENA = { w: 1.6, h: 1 };
 export const PORTRAIT = { w: 1, h: 1.6 };
 
-/** Steps a drill until it ends. `play(state, dt)` may return input events. */
+/**
+ * Steps a drill until it ends. `play(state, dt)` may return input events.
+ * @param {{input: Function, step: Function}} mod the drill module
+ * @param {Object} state the drill state from `mod.create`
+ * @param {function(Object, number): (Array<Object>|null|undefined)} [play]
+ * @param {number} [maxSeconds]
+ */
 export function runDrill(mod, state, play = () => [], maxSeconds = 60) {
   const events = [];
   let steps = 0;

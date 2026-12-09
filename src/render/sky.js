@@ -7,7 +7,7 @@ import { mulberry32, randRange } from '../rng.js';
 import { RANKS, MAX_CEILING } from '../scoring.js';
 import { COLOR, font, mixHex } from './theme.js';
 
-// [altitude in metres, colour at the top of the screen, in the middle, at the bottom]
+// [altitude in meters, color at the top of the screen, in the middle, at the bottom]
 const SKY_STOPS = [
   [0, '#22386f', '#96709c', '#f4a66a'],
   [1800, '#2a5cb0', '#6a96d6', '#a8cdf0'],
@@ -17,7 +17,7 @@ const SKY_STOPS = [
   [10000, '#050a22', '#0c1746', '#14256a'],
 ];
 
-export const METRES_PER_SCREEN = 2400;
+export const METERS_PER_SCREEN = 2400;
 
 export function skyColors(altitude) {
   const a = clamp(altitude, 0, MAX_CEILING);
@@ -100,7 +100,7 @@ function cloudSprite(cloud, px) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} w canvas width in CSS pixels
  * @param {number} h canvas height in CSS pixels
- * @param {number} altitude metres
+ * @param {number} altitude meters
  * @param {number} time seconds, for slow drift
  * @param {object} sky from createSky()
  * @param {{ladder?: boolean, rankNames?: boolean}} opt
@@ -114,7 +114,7 @@ export function drawSky(ctx, w, h, altitude, time, sky, opt = {}) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  const ppm = h / METRES_PER_SCREEN; // pixels per metre
+  const ppm = h / METERS_PER_SCREEN; // pixels per meter
   const horizon = h * 0.86 + altitude * ppm * 0.5;
 
   // Stars fade in near the top of the climb.
@@ -187,8 +187,8 @@ function drawLadder(ctx, w, h, altitude, ppm, rankNames) {
   ctx.font = font(size, 600);
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  const from = Math.floor((altitude - METRES_PER_SCREEN / 2) / 500) * 500;
-  for (let m = Math.max(0, from); m <= Math.min(MAX_CEILING, altitude + METRES_PER_SCREEN / 2); m += 500) {
+  const from = Math.floor((altitude - METERS_PER_SCREEN / 2) / 500) * 500;
+  for (let m = Math.max(0, from); m <= Math.min(MAX_CEILING, altitude + METERS_PER_SCREEN / 2); m += 500) {
     const y = mid - (m - altitude) * ppm;
     ctx.strokeStyle = COLOR.faint;
     ctx.lineWidth = 1;

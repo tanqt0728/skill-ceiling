@@ -37,7 +37,10 @@ const server = createServer(async (req, res) => {
       return;
     }
     const info = await stat(file);
-    if (!info.isFile()) throw new Error('not a file');
+    if (!info.isFile()) {
+      notFound(res);
+      return;
+    }
     const body = await readFile(file);
     res.writeHead(200, {
       'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
@@ -46,9 +49,13 @@ const server = createServer(async (req, res) => {
     });
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+    notFound(res);
   }
 });
+
+function notFound(res) {
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+}
 
 server.listen(PORT, HOST, () => {
   console.log(`Skill Ceiling is running at http://${HOST}:${PORT}/`);

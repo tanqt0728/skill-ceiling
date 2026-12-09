@@ -1,4 +1,4 @@
-// Colours and fonts used by the canvas renderer. The CSS file mirrors these.
+// Colors and fonts used by the canvas renderer. The CSS file mirrors these.
 
 export const COLOR = Object.freeze({
   ink: '#0a0f2a',

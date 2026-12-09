@@ -1,14 +1,18 @@
 // Small pure helpers that build HTML strings for the score lists.
 
-import { formatMetres } from './scoring.js';
+import { formatMeters } from './scoring.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 export const esc = (text) => String(text == null ? '' : text).replace(/[&<>"']/g, (ch) => ESCAPES[ch]);
 
+/** @typedef {{id: string, tag: string, archetype: string, score: number}} BoardEntry */
+
 /**
  * Picks the rows to show: the top `limit`, plus the highlighted entry with
  * its real position when it sits below the cut.
+ * @param {Array<BoardEntry>} sorted entries, best first
+ * @param {{limit?: number, highlightId?: (string|null)}} [opt]
  */
 export function boardRows(sorted, { limit = 5, highlightId = null } = {}) {
   const rows = sorted.slice(0, limit).map((entry, i) => ({ entry, pos: i + 1 }));
@@ -19,16 +23,21 @@ export function boardRows(sorted, { limit = 5, highlightId = null } = {}) {
   return rows;
 }
 
+/**
+ * The same rows as an HTML string; the highlighted entry gets the class "me".
+ * @param {Array<BoardEntry>} sorted entries, best first
+ * @param {{limit?: number, highlightId?: (string|null)}} [opt]
+ */
 export function boardRowsHTML(sorted, opt = {}) {
   return boardRows(sorted, opt)
     .map(({ entry, pos }) => {
-      const cls = [entry.id === opt.highlightId ? 'me' : '', entry.id === opt.freshId ? 'fresh' : ''].filter(Boolean).join(' ');
+      const mine = opt.highlightId != null && entry.id === opt.highlightId;
       return (
-        `<li${cls ? ` class="${cls}"` : ''}>` +
+        `<li${mine ? ' class="me"' : ''}>` +
         `<span class="pos">${pos}</span>` +
         `<span class="tag">${esc(entry.tag)}</span>` +
         `<span class="kind">${esc(entry.archetype)}</span>` +
-        `<span class="score">${formatMetres(entry.score)}</span>` +
+        `<span class="score">${formatMeters(entry.score)}</span>` +
         '</li>'
       );
     })

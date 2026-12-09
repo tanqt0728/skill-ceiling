@@ -82,5 +82,5 @@ export const progress = (s) => clamp(s.t / s.cfg.duration);
 
 export function summary(s) {
   const { stats } = score(s);
-  return `${stats.hits} on time · ${stats.perfects} dead centre · ${stats.misses} off`;
+  return `${stats.hits} on time · ${stats.perfects} dead center · ${stats.misses} off`;
 }

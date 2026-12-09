@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { angDiff, clamp, lerp, makeArena, leadOf, TAU } from '../src/util.js';
 import { mulberry32, randInt, randRange, seedFromString } from '../src/rng.js';
 import {
-  SKILLS, MAX_CEILING, RANKS, ceilingOf, cleanScores, rankFor, archetypeFor, coachNote, formatMetres,
+  SKILLS, MAX_CEILING, RANKS, ceilingOf, cleanScores, rankFor, archetypeFor, coachNote, formatMeters,
 } from '../src/scoring.js';
 import { DRILLS, createRun, stepRun, inputRun, drillProgress } from '../src/run.js';
 import { ARENA, PORTRAIT, DT, playRun } from './helpers.mjs';
@@ -120,12 +120,12 @@ test('scoring: the coach note names the weakest skill', () => {
   assert.match(coachNote([95, 90, 99, 88, 91]), /^Nothing to fix/);
 });
 
-test('scoring: metres are formatted the same everywhere', () => {
-  assert.equal(formatMetres(0), '0 m');
-  assert.equal(formatMetres(940), '940 m');
-  assert.equal(formatMetres(7060), '7,060 m');
-  assert.equal(formatMetres(10000), '10,000 m');
-  assert.equal(formatMetres(-3), '0 m');
+test('scoring: meters are formatted the same everywhere', () => {
+  assert.equal(formatMeters(0), '0 m');
+  assert.equal(formatMeters(940), '940 m');
+  assert.equal(formatMeters(7060), '7,060 m');
+  assert.equal(formatMeters(10000), '10,000 m');
+  assert.equal(formatMeters(-3), '0 m');
 });
 
 // ---------- run ----------
