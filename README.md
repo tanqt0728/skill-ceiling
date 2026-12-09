@@ -155,6 +155,9 @@ All tuning numbers sit in a frozen config object at the top of each drill file.
 
 - The live board works between windows of one browser on one PC. Two PCs do not share a board.
 - Scores live in that browser's storage. Clearing site data clears the board; use **Export backup** first.
+- The browser keeps at most 500 scores. When that is full, the lowest scores from earlier days make room first:
+  today's runs and today's daily runs stay, and a run just saved always gets its place. An import says how many
+  scores did not fit; export a backup first if the old ones matter.
 - After an update, reload every open window (game and board). A window still running an older version does not know
   the daily-challenge date, and if it saves a score it stores every daily run as a normal one.
 - The difficulty numbers were set by reasoning and by simulated players, not by a play test with real people.

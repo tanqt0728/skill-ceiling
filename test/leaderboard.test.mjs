@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   SCORES_KEY, SETTINGS_KEY, MAX_ENTRIES, DEFAULT_TAG, REPLACEMENT_TAG,
   sanitizeTag, normalizeEntry, sortEntries, addEntry, rankOf, dayKey, entriesForDay, removeDay, dailyForDay, normalEntries,
-  mergeEntries, toCSV, parseImport, makeId, loadEntries, saveEntries,
+  mergeEntries, mergeImport, pruneEntries, toCSV, parseImport, makeId, loadEntries, saveEntries,
   sanitizeBooth, loadSettings, saveSettings,
 } from '../src/leaderboard.js';
 
@@ -267,4 +267,110 @@ test('daily: the switch is off by default and is stored with the settings', () =
   st.setItem(SETTINGS_KEY, '{"booth":"Old","sound":false}'); // written by an older version
   assert.deepEqual(loadSettings(st), { booth: 'Old', sound: false, attractSound: false, daily: false });
   assert.equal(loadSettings(brokenStorage()).daily, false);
+});
+
+// ---------- the cap: earlier days make room first ----------
+
+/** `n` high runs from earlier days (skills 60 to 99), newest first. */
+const olderRuns = (n, daysBack = 1) => Array.from({ length: n }, (_, i) =>
+  entry({ id: `old${daysBack}-${i}`, skills: Array(5).fill(60 + (i % 40)), ts: T0 - daysBack * DAY - i * 1000 }));
+
+test('cap: a new low run of today survives a full board of earlier days', () => {
+  const full = mergeEntries([], olderRuns(MAX_ENTRIES), Infinity);
+  assert.equal(full.length, MAX_ENTRIES);
+  const mine = entry({ id: 'mine', skills: [10, 10, 10, 10, 10], ts: T0 });
+  const list = addEntry(full, mine, MAX_ENTRIES, T0, 0);
+  assert.equal(list.length, MAX_ENTRIES);
+  assert.ok(list.some((e) => e.id === 'mine'), 'the run just saved is on the board');
+  assert.equal(rankOf(entriesForDay(list, T0, 0), 'mine'), 1);
+  const lowestOld = sortEntries(full).at(-1);
+  assert.ok(!list.some((e) => e.id === lowestOld.id), 'the lowest run of an earlier day made room');
+});
+
+test('cap: earlier days give up their lowest runs first, whichever day they are from', () => {
+  const list = mergeEntries([], [
+    entry({ id: 'todayLow', skills: [1, 1, 1, 1, 1] }),
+    entry({ id: 'yesterdayLow', skills: [5, 5, 5, 5, 5], ts: T0 - DAY }),
+    entry({ id: 'lastWeekHigh', skills: [99, 99, 99, 99, 99], ts: T0 - 7 * DAY }),
+    entry({ id: 'lastWeekLow', skills: [3, 3, 3, 3, 3], ts: T0 - 7 * DAY }),
+  ], Infinity);
+  assert.deepEqual(pruneEntries(list, 3, T0, 0).map((e) => e.id).sort(), ['lastWeekHigh', 'todayLow', 'yesterdayLow']);
+  assert.deepEqual(pruneEntries(list, 2, T0, 0).map((e) => e.id).sort(), ['lastWeekHigh', 'todayLow']);
+  assert.deepEqual(pruneEntries(list, 1, T0, 0).map((e) => e.id), ['todayLow']);
+  assert.deepEqual(pruneEntries(list, 10, T0, 0), sortEntries(list), 'under the cap nothing changes');
+  assert.deepEqual(pruneEntries([], 3, T0, 0), []);
+});
+
+test("cap: today's daily runs are kept by their date, earlier dailies are not", () => {
+  const list = mergeEntries([], [
+    entry({ id: 'dailyToday', daily: D1, skills: [2, 2, 2, 2, 2] }),
+    // Started yesterday, saved after midnight: it is yesterday's daily, so it can make room.
+    entry({ id: 'dailyPastMidnight', daily: D0, skills: [4, 4, 4, 4, 4], ts: Date.UTC(2027, 0, 9, 0, 0, 30) }),
+    entry({ id: 'dailyYesterday', daily: D0, skills: [6, 6, 6, 6, 6], ts: T0 - DAY }),
+    entry({ id: 'normalYesterday', skills: [8, 8, 8, 8, 8], ts: T0 - DAY }),
+  ], Infinity);
+  assert.deepEqual(pruneEntries(list, 2, T0, 0).map((e) => e.id).sort(), ['dailyToday', 'normalYesterday']);
+  // ...unless it is the run just saved.
+  const added = addEntry(list.filter((e) => e.id !== 'dailyPastMidnight'), list.find((e) => e.id === 'dailyPastMidnight'), 2, T0, 0);
+  assert.deepEqual(added.map((e) => e.id).sort(), ['dailyPastMidnight', 'dailyToday']);
+});
+
+test('cap: when today alone is over the cap, today loses its lowest, but never the run just saved', () => {
+  let list = [];
+  for (let i = 0; i < 10; i++) list = addEntry(list, entry({ id: `t${i}`, skills: Array(5).fill(50 + i), ts: T0 + i }), 10, T0 + i, 0);
+  list = mergeEntries(list, [entry({ id: 'yesterday', skills: [99, 99, 99, 99, 99], ts: T0 - DAY })], 10, T0 + 20, 0);
+  assert.ok(!list.some((e) => e.id === 'yesterday'), 'a full day leaves no room for earlier days');
+  const mine = entry({ id: 'mine', skills: [1, 1, 1, 1, 1], ts: T0 + 30 });
+  const after = addEntry(list, mine, 10, T0 + 30, 0);
+  assert.equal(after.length, 10);
+  assert.equal(rankOf(entriesForDay(after, T0, 0), 'mine'), 10, 'last, but on the board');
+  assert.ok(!after.some((e) => e.id === 't0'), "today's lowest other run made room");
+  assert.ok(after.some((e) => e.id === 't1'));
+});
+
+test('cap: without a time, the day of the newest run counts as today (older callers keep working)', () => {
+  const full = mergeEntries([], olderRuns(MAX_ENTRIES), Infinity);
+  const list = addEntry(full, entry({ id: 'mine', skills: [10, 10, 10, 10, 10], ts: T0 }));
+  assert.ok(list.some((e) => e.id === 'mine'));
+  assert.equal(list.length, MAX_ENTRIES);
+});
+
+test('cap: saving and loading an over-full board keeps the current day', () => {
+  const st = memoryStorage();
+  const list = mergeEntries([], [...olderRuns(MAX_ENTRIES), entry({ id: 'mine', skills: [10, 10, 10, 10, 10], ts: T0 })], Infinity);
+  assert.equal(list.length, MAX_ENTRIES + 1);
+  assert.equal(saveEntries(st, list, T0, 0), true);
+  const loaded = loadEntries(st);
+  assert.equal(loaded.length, MAX_ENTRIES);
+  assert.ok(loaded.some((e) => e.id === 'mine'));
+  // Stored data with more rows than the cap (written by hand, say) is cut the same way on load.
+  st.setItem(SCORES_KEY, JSON.stringify(list));
+  assert.ok(loadEntries(st).some((e) => e.id === 'mine'));
+  assert.equal(loadEntries(st).length, MAX_ENTRIES);
+});
+
+test('import: a backup is read in full, then cut by the same rule, and the cut is counted', () => {
+  const backup = JSON.stringify({ app: 'skill-ceiling', version: 1, entries: olderRuns(600, 3) });
+  const incoming = parseImport(backup);
+  assert.equal(incoming.length, 600, 'parseImport no longer cuts the file');
+
+  const board = mergeEntries([], [entry({ id: 'todayLow', skills: [1, 1, 1, 1, 1] }), ...olderRuns(10, 1)], Infinity);
+  const res = mergeImport(board, incoming, MAX_ENTRIES, T0, 0);
+  assert.equal(res.entries.length, MAX_ENTRIES);
+  assert.ok(res.entries.some((e) => e.id === 'todayLow'), "today's run survives the import");
+  assert.equal(res.read, 600);
+  assert.equal(res.added + res.leftOutFile, 600);
+  assert.equal(res.added + (board.length - res.leftOutBoard), MAX_ENTRIES);
+  assert.equal(res.leftOutFile + res.leftOutBoard, board.length + 600 - MAX_ENTRIES);
+  const kept = new Set(res.entries.map((e) => e.id));
+  const dropped = [...board, ...incoming].filter((e) => !kept.has(e.id));
+  const lowestKeptOld = Math.min(...res.entries.filter((e) => e.id !== 'todayLow').map((e) => e.score));
+  assert.ok(dropped.every((e) => e.score <= lowestKeptOld), 'only the lowest earlier runs were left out');
+
+  const again = mergeImport(res.entries, incoming, MAX_ENTRIES, T0, 0);
+  assert.equal(again.added, 0, 'importing the same file twice adds nothing');
+  assert.deepEqual(again.entries, res.entries);
+
+  const small = mergeImport(board, parseImport(JSON.stringify([entry({ id: 'n1' }), entry({ id: 'todayLow' })])), MAX_ENTRIES, T0, 0);
+  assert.deepEqual([small.read, small.added, small.leftOutFile, small.leftOutBoard], [2, 1, 0, 0]);
 });

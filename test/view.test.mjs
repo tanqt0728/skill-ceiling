@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { esc, boardRows, boardRowsHTML, placeText } from '../src/markup.js';
+import { esc, boardRows, boardRowsHTML, placeText, importText } from '../src/markup.js';
 import { radarPoint, radarPolygon, radarSVG } from '../src/radar.js';
 import { mergeEntries } from '../src/leaderboard.js';
 import { createBot } from '../src/bot.js';
@@ -58,6 +58,16 @@ test('markup: place text uses the right ordinal', () => {
   assert.equal(placeText(0, 5), '');
   assert.equal(placeText(2, 9, "in today's daily"), "2nd of 9 in today's daily");
   assert.equal(placeText(0, 9, "in today's daily"), '');
+});
+
+test('markup: the import line says what was added and what did not fit', () => {
+  assert.equal(importText({ read: 2, added: 1, leftOutFile: 0, leftOutBoard: 0 }, 500), 'Read 2 scores from the file: 1 added, 1 already on the board.');
+  assert.equal(importText({ read: 1, added: 1 }, 500), 'Read 1 score from the file: 1 added, 0 already on the board.');
+  assert.equal(
+    importText({ read: 600, added: 489, leftOutFile: 111, leftOutBoard: 0 }, 500),
+    "Read 600 scores from the file: 489 added, 0 already on the board. 111 scores left out to stay within 500 (111 from the file, 0 from the board), lowest from earlier days first; today's runs are kept.",
+  );
+  assert.match(importText({ read: 3, added: 3, leftOutFile: 0, leftOutBoard: 1 }, 500), / 1 score left out to stay within 500 \(0 from the file, 1 from the board\)/);
 });
 
 // ---------- radar chart ----------

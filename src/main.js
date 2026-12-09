@@ -8,10 +8,10 @@ import { DRILLS, RUN_CFG, createRun, stepRun, inputRun, drillProgress, currentDr
 import { createBot } from './bot.js';
 import { SKILLS, METERS_PER_POINT, ceilingOf, rankFor, archetypeFor, coachNote, formatMeters } from './scoring.js';
 import {
-  addEntry, entriesForDay, dailyForDay, removeDay, mergeEntries, rankOf, toCSV, parseImport, makeId,
+  MAX_ENTRIES, addEntry, entriesForDay, dailyForDay, removeDay, mergeImport, rankOf, toCSV, parseImport, makeId,
   loadEntries, saveEntries, loadSettings, saveSettings, sanitizeBooth, sanitizeTag, dayKey,
 } from './leaderboard.js';
-import { boardRowsHTML, placeText } from './markup.js';
+import { boardRowsHTML, placeText, importText } from './markup.js';
 import { radarSVG } from './radar.js';
 import { LOGO, DRILL_ICONS } from './icons.js';
 import { createAudio } from './audio.js';
@@ -279,8 +279,8 @@ function saveScore() {
     id: makeId(now, Math.random()), tag: sanitizeTag(tag.value), skills: res.scores, archetype: res.type.title, ts: now,
     ...(res.daily ? { daily: res.daily } : {}),
   };
-  entries = addEntry(loadEntries(store), entry); // re-read first, another tab may have saved
-  saveEntries(store, entries);
+  entries = addEntry(loadEntries(store), entry, MAX_ENTRIES, now); // re-read first, another tab may have saved
+  saveEntries(store, entries, now);
   if (channel) channel.postMessage({ type: 'scores', id: entry.id });
   res.saved = true;
   res.entryId = entry.id;
@@ -660,7 +660,7 @@ function download(name, text, mime) {
 
 function commitEntries(next, message) {
   entries = next;
-  saveEntries(store, entries);
+  saveEntries(store, entries, Date.now());
   if (channel) channel.postMessage({ type: 'scores' });
   renderTitleBoard();
   op.status(message);
@@ -723,10 +723,8 @@ function confirmThen(button, action) {
     e.target.value = '';
     if (!file) return;
     try {
-      const incoming = parseImport(await file.text());
-      const before = entries.length;
-      commitEntries(mergeEntries(entries, incoming), '');
-      op.status(`Imported ${incoming.length} scores, ${entries.length - before} of them new.`);
+      const result = mergeImport(entries, parseImport(await file.text()), MAX_ENTRIES, Date.now());
+      commitEntries(result.entries, importText(result, MAX_ENTRIES));
     } catch (err) {
       op.status(`Could not read that file: ${err.message}`);
     }

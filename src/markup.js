@@ -44,6 +44,24 @@ export function boardRowsHTML(sorted, opt = {}) {
     .join('');
 }
 
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/**
+ * Staff-panel line after an import, saying what was added and what did not fit.
+ * @param {{read: number, added: number, leftOutFile?: number, leftOutBoard?: number}} result from mergeImport
+ * @param {number} max the board's size limit
+ */
+export function importText({ read, added, leftOutFile = 0, leftOutBoard = 0 }, max) {
+  const known = read - added - leftOutFile;
+  let text = `Read ${count(read, 'score')} from the file: ${added} added, ${known} already on the board.`;
+  const left = leftOutFile + leftOutBoard;
+  if (left) {
+    text += ` ${count(left, 'score')} left out to stay within ${max} (${leftOutFile} from the file, ${leftOutBoard} from the board),` +
+      " lowest from earlier days first; today's runs are kept.";
+  }
+  return text;
+}
+
 /**
  * "3rd of 41 today", or "3rd of 9 in today's daily" with another `where`.
  * @param {number} pos 1-based place, 0 when not on the board
