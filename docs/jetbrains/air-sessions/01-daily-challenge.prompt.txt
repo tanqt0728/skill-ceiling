@@ -1,0 +1,10 @@
+Plan a "Daily Challenge" mode for this game (Skill Ceiling, plain JS modules, no dependencies, no build step). This session is in plan mode: read the code and give me a design I can implement and then bring back to you for review. Read README.md, src/main.js, src/run.js, src/rng.js, src/leaderboard.js, src/board.js, sw.js and the tests first.
+
+What the mode must do:
+1. The start screen gets a clearly labelled toggle "Daily challenge". Off by default, usable by mouse, touch and keyboard, state survives a reload (localStorage, same style as the existing storage code).
+2. When it is on, the run's seed comes from the player's local calendar date (YYYY-MM-DD), so every player on the same day gets exactly the same five drills. The date-to-seed logic lives in a small pure module that takes the date as an argument, so it can be tested without a clock. An explicit ?seed= in the URL still wins, and demo/bot runs are unaffected.
+3. Daily runs are stored with their date and shown as their own "Today" list on the leaderboard and on the board view (board.html / src/board.js). Normal runs keep working as before and old stored entries must still load.
+4. The result screen says the run was the daily challenge and shows the date.
+5. Existing visual style, existing code style (JSDoc, small pure functions, constants at the top), offline rule: no network, no new dependencies.
+
+In the plan I want: the exact files and functions to add or change (with signatures), the storage format change and how old entries stay valid, where in main.js the seed is chosen and how the toggle is wired into the existing markup and keyboard handling, the list of new node:test tests, and every risk or edge case you see in the current code (midnight during a run, time zones, two tabs, the board view reading storage written by an older version). If you find an existing bug while reading, list it separately.

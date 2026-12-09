@@ -113,17 +113,32 @@ npm test         # logic tests, Node's built-in test runner, no packages
 npm run smoke    # end-to-end test in a headless Chrome or Edge
 ```
 
-`npm test` covers the five drills, scoring, ranks, the leaderboard, CSV and backup handling, the skill chart, the
-scripted player, the daily challenge (date to seed, the same drills for every player of a seed, daily lists), and a few repository checks (the offline cache lists every file, no remote files, no personal
-data).
+`npm test` covers the five drills, scoring, ranks, the leaderboard, CSV and backup handling, the skill chart and
+the scripted player. It also covers the daily challenge (date to seed, the same drills for every player of a seed,
+daily lists), the score limit, and a few repository checks (the offline cache lists every file, no remote files,
+no personal data).
 
 `npm run smoke` needs Chrome or Edge installed (set `CHROME_PATH` if it is somewhere unusual). It starts the server
 and a headless browser with a throw-away profile, then plays the game through the DevTools Protocol with real
 mouse, touch and keyboard events: a full run at 1920x1080, a check that the synthesized sound produces a signal,
 saving a score, the live board in a second window, keyboard aiming, several runs back to back with a memory check,
 the idle demo, the staff panel, layout checks at three screen sizes, a phone-sized touch run, a daily-challenge run
-(the switch by key and mouse, its own lists on the title and the board), and a reload with the server stopped. It fails on any console error, exception or failed request. Add `--shots <folder>` to save
+(the switch by key and mouse, its own lists on the title and the board), and a reload with the server stopped. It
+fails on any console error, exception or failed request. Add `--shots <folder>` to save
 screenshots and `--soak 20` to play more runs.
+
+## How it was built
+
+The first version (commit `e1542ba`) was written by an AI coding agent in a terminal. Everything after it went
+through **WebStorm** and **JetBrains Air**: whole-project inspections (93 findings on the first run; 46 on the final code, each looked at
+and left on purpose), Rename refactorings, a debugger session on the running game, run configurations stored in `.idea/`, and a Claude Code
+session started from Air inside WebStorm that planned the daily challenge, found that a seed did not give two
+players the same drills, fixed it and built the feature. Every commit after the first was made from WebStorm's
+commit window.
+
+- [`AI_SHOWCASE.md`](AI_SHOWCASE.md): the story, with who did what and what did not work.
+- [`docs/jetbrains/`](docs/jetbrains/): the log, inspection summaries, the Air session's briefs, plan and reports,
+  and screenshots of the IDE.
 
 ## How the code is organized
 

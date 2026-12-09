@@ -1,0 +1,121 @@
+
+== CssNoGenericFontName: 1
+  WARNING       styles.css:26  Font property font-family does not have generic default  [font-family: var(--font)]
+
+== CssRedundantUnit: 2
+  WARNING       styles.css:216  Unit of measure % is redundant  [%]
+  WARNING       styles.css:264  Unit of measure % is redundant  [%]
+
+== CssUnusedSymbol: 13
+  WARNING       styles.css:137  Selector pos is never used  [.pos]
+  WARNING       styles.css:139  Selector kind is never used  [.kind]
+  WARNING       styles.css:141  Selector pos is never used  [.pos]
+  WARNING       styles.css:142  Selector me is never used  [.me]
+  WARNING       styles.css:303  Selector tag-slot is never used  [.tag-slot]
+  WARNING       styles.css:311  Selector letter is never used  [.letter]
+  WARNING       styles.css:320  Selector letter is never used  [.letter]
+  WARNING       styles.css:392  Selector letter is never used  [.letter]
+  WARNING       styles.css:439  Selector pos is never used  [.pos]
+  WARNING       styles.css:441  Selector kind is never used  [.kind]
+  WARNING       styles.css:444  Selector pos is never used  [.pos]
+  WARNING       styles.css:445  Selector fresh is never used  [.fresh]
+  WARNING       styles.css:446  Selector empty is never used  [.empty]
+
+== ExceptionCaughtLocallyJS: 1
+  WARNING       serve.mjs:40  'throw' of exception caught locally  [throw]
+
+== GrazieInspection: 2
+  GRAMMAR_ERROR README.md:3  This word is normally spelled with a hyphen.  [mini game]
+  GRAMMAR_ERROR src/run.js:2  The noun 'scorecard' is spelled as one word.  [score card]
+
+== GrazieStyle: 13
+  STYLE_SUGGESTION ASSETS.md:14  American English uses '-iz-' in suffixes  [organisation]
+  STYLE_SUGGESTION ASSETS.md:16  American English uses 'license'  [licence]
+  STYLE_SUGGESTION README.md:26  Long sentences (45 words here) are harder to read, according to the research; consider splitting  [skill.]
+  STYLE_SUGGESTION README.md:104  American English uses '-iz-' in suffixes  [synthesised]
+  STYLE_SUGGESTION README.md:110  American English uses '-iz-' in suffixes  [organised]
+  STYLE_SUGGESTION README.md:131  Long sentences (40 words here) are harder to read, according to the research; consider splitting  [second.]
+  STYLE_SUGGESTION README.md:152  Would you like to insert '©'?  [(c)]
+  STYLE_SUGGESTION src/audio.js:1  American English uses '-iz-' in suffixes  [synthesised]
+  STYLE_SUGGESTION src/render/drills.js:2  British roots ending with '-our' usually have '-or' in American English  [colour]
+  STYLE_SUGGESTION src/render/drills.js:3  British roots ending with '-our' usually have '-or' in American English  [colour]
+  STYLE_SUGGESTION src/render/drills.js:231  American English uses '-er' instead of '-re'  [centre]
+  STYLE_SUGGESTION src/render/sky.js:10  British roots ending with '-our' usually have '-or' in American English  [colour]
+  STYLE_SUGGESTION src/render/theme.js:1  British roots ending with '-our' usually have '-or' in American English  [Colours]
+
+== HttpUrlsUsage: 2
+  WEAK WARNING  serve.mjs:54  HTTP links are not secure  [http://]
+  WEAK WARNING  serve.mjs:55  HTTP links are not secure  [http://]
+
+== JSCheckFunctionSignatures: 10
+  WEAK WARNING  test/drills.test.mjs:28  Argument type function(any): [{    type: string,    x: number,    y: number}] | any[] is not assignable to parameter type function(): []  [(st) => (st.phase === 'go' && st.t - st.]
+  WEAK WARNING  test/drills.test.mjs:175  Argument type function(any): [{    type: string,    x: number,    y: number}] is not assignable to parameter type function(): []  [(s) => [{ type: 'move', x: s.orb.x, y: s]
+  WEAK WARNING  test/drills.test.mjs:228  Argument type function(any): [{    type: string,    x: number,    y: number}] is not assignable to parameter type function(): []  [(st) => [{ type: 'move', x: st.orb.x, y:]
+  WEAK WARNING  test/drills.test.mjs:234  Argument type function(any): [{    type: string,    x: number,    y: number}] | [{    type: string}] is not assignable to parameter type function(): [  [(st) => (Math.floor(st.t) % 2 === 0 ? [{]
+  WEAK WARNING  test/drills.test.mjs:250  Argument type function(any): [] is not assignable to parameter type function(): []  [(st) => pickAll(st, true)]
+  WEAK WARNING  test/drills.test.mjs:258  Argument type function(any): [] is not assignable to parameter type function(): []  [(st) => pickAll(st, false)]
+  WEAK WARNING  test/drills.test.mjs:405  Argument type function(any): [{    type: string,    x: number,    y: number}] | any[] is not assignable to parameter type function(): []  [(st) => (Math.abs(angDiff(st.theta, st.p]
+  WEAK WARNING  test/view.test.mjs:32  Argument type { limit: number, highlightId: string } is not assignable to parameter type { limit?: number, highlightId?: null }  Type string is not as  [{ limit: 5, highlightId: 'e8' }]
+  WEAK WARNING  test/view.test.mjs:35  Argument type { limit: number, highlightId: string } is not assignable to parameter type { limit?: number, highlightId?: null }  Type string is not as  [{ limit: 5, highlightId: 'e2' }]
+  WEAK WARNING  test/view.test.mjs:36  Argument type { limit: number, highlightId: string } is not assignable to parameter type { limit?: number, highlightId?: null }  Type string is not as  [{ limit: 5, highlightId: 'nope' }]
+
+== JSIgnoredPromiseFromCall: 2
+  WEAK WARNING  src/main.js:785  Promise returned from keepAwake is ignored  [keepAwake]
+  WEAK WARNING  tools/smoke.mjs:593  Promise returned from main is ignored  [main]
+
+== JSJQueryEfficiency: 8
+  WARNING       src/main.js:574  Duplicated jQuery selector  [$('btn-sound')]
+  WARNING       src/main.js:580  Duplicated jQuery selector  [$('operator')]
+  WARNING       src/main.js:617  Duplicated jQuery selector  [$('op-clear-day')]
+  WARNING       src/main.js:618  Duplicated jQuery selector  [$('op-clear-all')]
+  WARNING       src/main.js:619  Duplicated jQuery selector  [$('op-clear-day')]
+  WARNING       src/main.js:620  Duplicated jQuery selector  [$('op-clear-all')]
+  WARNING       src/main.js:665  Duplicated jQuery selector  [$('op-file')]
+  WARNING       src/main.js:666  Duplicated jQuery selector  [$('op-file')]
+
+== JSUnresolvedReference: 21
+  WEAK WARNING  serve.mjs:12  Unresolved variable or type process  [process]
+  WEAK WARNING  serve.mjs:13  Unresolved variable or type process  [process]
+  WEAK WARNING  serve.mjs:13  Unresolved variable or type process  [process]
+  WEAK WARNING  src/markup.js:25  Unresolved variable freshId  [freshId]
+  WEAK WARNING  tools/smoke.mjs:22  Unresolved variable or type process  [process]
+  WEAK WARNING  tools/smoke.mjs:30  Unresolved variable or type process  [process]
+  WEAK WARNING  tools/smoke.mjs:32  Unresolved variable CHROME_PATH  [CHROME_PATH]
+  WEAK WARNING  tools/smoke.mjs:33  Unresolved variable PROGRAMFILES  [PROGRAMFILES]
+  WEAK WARNING  tools/smoke.mjs:35  Unresolved variable LOCALAPPDATA  [LOCALAPPDATA]
+  WEAK WARNING  tools/smoke.mjs:37  Unresolved variable PROGRAMFILES  [PROGRAMFILES]
+  WEAK WARNING  tools/smoke.mjs:117  Unresolved variable exceptionDetails  [exceptionDetails]
+  WEAK WARNING  tools/smoke.mjs:117  Unresolved variable exceptionDetails  [exceptionDetails]
+  WEAK WARNING  tools/smoke.mjs:119  Unresolved variable args  [args]
+  WEAK WARNING  tools/smoke.mjs:124  Unresolved variable canceled  [canceled]
+  WEAK WARNING  tools/smoke.mjs:124  Unresolved variable allowNetFail  [allowNetFail]
+  WEAK WARNING  tools/smoke.mjs:173  Unresolved variable or type Buffer  [Buffer]
+  WEAK WARNING  tools/smoke.mjs:305  Unresolved variable or type process  [process]
+  WEAK WARNING  tools/smoke.mjs:305  Unresolved variable or type process  [process]
+  WEAK WARNING  tools/smoke.mjs:418  Unresolved variable usedSize  [usedSize]
+  WEAK WARNING  tools/smoke.mjs:431  Unresolved variable usedSize  [usedSize]
+  WEAK WARNING  tools/smoke.mjs:588  Unresolved variable or type process  [process]
+
+== JSUnusedGlobalSymbols: 2
+  WARNING       src/board.js:111  Unused property rows  [rows]
+  WARNING       src/main.js:794  Unused function snapshot  [snapshot]
+
+== SpellCheckingInspection: 16
+  TYPO          serve.mjs:22  Typo: In word 'webmanifest'  [webmanifest]
+  TYPO          src/leaderboard.js:108  Typo: In word 'xffffff'  [xffffff]
+  TYPO          src/main.js:206  Typo: In word 'xffffffff'  [xffffffff]
+  TYPO          src/main.js:459  Typo: In word 'Spacebar'  [Spacebar]
+  TYPO          src/render/theme.js:13  Typo: In word 'Segoe'  [Segoe]
+  TYPO          src/render/theme.js:13  Typo: In word 'Neue'  [Neue]
+  TYPO          src/util.js:7  Typo: In word 'lerp'  [lerp]
+  TYPO          test/core.test.mjs:14  Typo: In word 'lerp'  [lerp]
+  TYPO          test/leaderboard.test.mjs:31  Typo: In word 'longname'  [longname]
+  TYPO          test/leaderboard.test.mjs:113  Typo: In word 'lastweek'  [lastweek]
+  TYPO          test/leaderboard.test.mjs:116  Typo: In word 'lastweek'  [lastweek]
+  TYPO          test/view.test.mjs:172  Typo: In word 'webmanifest'  [webmanifest]
+  TYPO          tools/smoke.mjs:34  Typo: In word 'PROGRAMFILES'  [PROGRAMFILES]
+  TYPO          tools/smoke.mjs:34  Typo: In word 'PROGRAMFILES'  [PROGRAMFILES]
+  TYPO          tools/smoke.mjs:36  Typo: In word 'PROGRAMFILES'  [PROGRAMFILES]
+  TYPO          tools/smoke.mjs:36  Typo: In word 'PROGRAMFILES'  [PROGRAMFILES]
+
+TOTAL 93

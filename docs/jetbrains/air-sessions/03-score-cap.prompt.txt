@@ -1,0 +1,13 @@
+Thanks. I reviewed your diff, re-ran npm test (102 pass) and npm run smoke (37 checks pass), and committed it as 637cd48. No changes requested.
+
+Next, and only this: fix B4 from your plan (the score cap drops a new low score without a word). B5 and B6 stay as they are.
+
+What I want:
+- When the list is over MAX_ENTRIES, drop the lowest scores from earlier days first. Never drop a run of the current local day (normal, by time) or a daily-challenge run of the current date, unless today alone is over the cap; in that case drop today's lowest.
+- A player who has just saved must always see a place on the board for their own run.
+- parseImport / mergeEntries: keep the same rule where it makes sense, and say in the status text how many rows were left out if an import is cut.
+- Keep addEntry pure (pass the time in, as dayKey and entriesForDay already do). Old callers and stored data keep working.
+- Tests first: a test that fails on the current code (501st run with a score below the 500th best is lost), then the fix. Add tests for today-over-the-cap and for import.
+- Same rules as before: no commit, no branches, do not touch .idea, npm test until green, then npm run smoke once (not on ports 8080 or 8750).
+
+Report as last time: files changed, results as printed, differences from this brief and why, anything you are unsure about.

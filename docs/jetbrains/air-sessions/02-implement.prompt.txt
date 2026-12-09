@@ -1,0 +1,13 @@
+The owner approved the plan. Change of roles: please implement it yourself, here, now. I will review your diff afterwards and commit from the IDE.
+
+Scope: steps 1 to 8 of your plan, including the B1 fix (one random stream per drill), the B2 fixed spawn pad in FLICK, and the B3 fix (Space/Enter on a focused title button presses that button). Leave B4, B5 and B6 alone; they get their own change later.
+
+Rules:
+- Do not commit, do not create branches, do not touch .idea. Work in the working tree on main.
+- Keep the existing code style (JSDoc, small pure functions, constants at the top), no dependencies, no network.
+- Add the node:test tests from your plan (test/daily.test.mjs and the additions to core, leaderboard and view tests). Write the fairness test first and see it fail on the current code before you fix run.js.
+- Update README.md and sw.js as planned. In tools/smoke.mjs add the daily step from your plan.
+- Run "npm test" until it is green. Then run "npm run smoke" once (it starts its own headless Chrome and its own server on a free port; do not use ports 8080 or 8750, they are in use).
+- If a simulated-player test fails after the per-drill streams or the FLICK pad change, do not loosen the test: tell me the numbers and stop there.
+
+When you are done, give me: the list of files changed, the test and smoke results as printed, anything you did differently from the plan and why, and anything you are not sure about.
