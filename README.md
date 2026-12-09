@@ -1,5 +1,8 @@
 # Skill Ceiling
 
+**Play it:** <https://tanqt0728.github.io/skill-ceiling/> · live board for a second screen:
+<https://tanqt0728.github.io/skill-ceiling/board.html> (open both in the same browser).
+
 **The 90-second pro tryout.** A booth mini-game: five quick drills measure the five things a competitive player
 trains (reaction, aim, tracking, awareness and timing), then tell you how high you climbed, what kind of player you
 are and what to practice next.
