@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skill Ceiling: live board</title>
+  <meta name="theme-color" content="#0a0f2a">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="board-page">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="board-wrap">
+    <header class="board-head">
+      <div class="board-title">
+        <span id="logo-mark" class="logo-mark" aria-hidden="true"></span>
+        <div>
+          <p id="booth-name" class="booth-name hidden"></p>
+          <h1>SKILL CEILING</h1>
+        </div>
+      </div>
+      <div class="board-mode">
+        <b id="board-mode">TODAY</b>
+        <span id="board-count">0 runs</span>
+      </div>
+    </header>
+
+    <div class="board-body">
+      <ol id="board-list" class="big-list" aria-live="polite"></ol>
+      <aside class="board-side">
+        <section class="panel">
+          <p class="eyebrow">LATEST CLIMB</p>
+          <p id="latest-tag" class="latest-tag">---</p>
+          <p id="latest-score" class="latest-score">0 m</p>
+          <p id="latest-kind" class="latest-kind">Waiting for the first run</p>
+        </section>
+        <section class="panel">
+          <p class="eyebrow" id="radar-title">TOP PLAYER'S SKILLS</p>
+          <div id="board-radar"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="board-foot">
+      <span>Five drills. Ninety seconds. How high can you climb?</span>
+      <span id="board-clock"></span>
+    </footer>
+  </div>
+  <script type="module" src="src/board.js"></script>
+</body>
+</html>

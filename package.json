@@ -1,0 +1,17 @@
+{
+  "name": "skill-ceiling",
+  "version": "1.0.0",
+  "description": "Skill Ceiling: a 90-second, five-drill booth mini game that measures reaction, aim, tracking, awareness and timing, with a local leaderboard.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "David Tan",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "smoke": "node tools/smoke.mjs"
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Skill Ceiling: the 90-second pro tryout</title>
+  <meta name="description" content="Five quick drills measure reaction, aim, tracking, awareness and timing. Find your ceiling in 90 seconds.">
+  <meta name="theme-color" content="#0a0f2a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="mode-title">
+  <canvas id="stage" aria-label="Game area"></canvas>
+
+  <!-- Heads-up display, visible during a run -->
+  <header id="hud" class="hud hidden" aria-live="off">
+    <div class="hud-left">
+      <span id="hud-step" class="hud-step">1 / 5</span>
+      <span id="hud-name" class="hud-name">SNAP</span>
+    </div>
+    <div class="hud-bar" aria-hidden="true"><div id="hud-bar-fill"></div></div>
+    <div class="hud-right">
+      <span class="hud-label">ALTITUDE</span>
+      <span id="hud-alt" class="hud-alt">0 m</span>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="demo-banner hidden">DEMO &middot; tap or press any key to play</div>
+
+  <!-- Title screen -->
+  <main id="screen-title" class="screen">
+    <div class="title-grid">
+      <section class="hero">
+        <p id="booth-name" class="booth-name hidden"></p>
+        <div class="logo">
+          <span id="logo-mark" class="logo-mark" aria-hidden="true"></span>
+          <h1>SKILL<br>CEILING</h1>
+        </div>
+        <p class="tagline">Five drills. Ninety seconds.<br><strong>How high can you climb?</strong></p>
+        <ul id="chips" class="chips" aria-label="The five drills"></ul>
+        <button id="btn-start" class="btn btn-primary btn-start" type="button">START</button>
+        <p class="controls-hint">Mouse, touch or keyboard &middot; Space or Enter to start</p>
+      </section>
+      <aside class="panel board-panel" aria-label="Today's top scores">
+        <h2>TODAY'S TOP 5</h2>
+        <ol id="title-board" class="board-list"></ol>
+        <p id="title-board-empty" class="board-empty hidden">No scores yet today.<br>Set the first one.</p>
+      </aside>
+    </div>
+    <footer class="title-footer">
+      <button id="btn-sound" class="btn btn-ghost" type="button">Sound: on</button>
+      <button id="btn-full" class="btn btn-ghost" type="button">Full screen</button>
+      <button id="btn-operator" class="btn btn-ghost" type="button" title="Hold for two seconds">Staff</button>
+    </footer>
+  </main>
+
+  <!-- Card shown before each drill -->
+  <section id="card-intro" class="card hidden" aria-live="polite">
+    <p id="intro-step" class="card-step">DRILL 1 OF 5</p>
+    <div class="card-head">
+      <span id="intro-icon" class="card-icon" aria-hidden="true"></span>
+      <div>
+        <h2 id="intro-name">SNAP</h2>
+        <p id="intro-skill" class="card-skill">Reaction</p>
+      </div>
+    </div>
+    <p id="intro-hint" class="card-hint"></p>
+    <p id="intro-control" class="card-control"></p>
+    <div class="card-timer"><div id="intro-timer"></div></div>
+  </section>
+
+  <!-- Card shown after each drill -->
+  <section id="card-outro" class="card card-outro hidden" aria-live="polite">
+    <p id="outro-skill" class="card-step">REACTION</p>
+    <p class="outro-score"><span id="outro-score">0</span><small>/100</small></p>
+    <div class="meter"><div id="outro-meter"></div></div>
+    <p id="outro-climb" class="outro-climb">+0 m</p>
+    <p id="outro-summary" class="card-control"></p>
+  </section>
+
+  <!-- Result screen -->
+  <main id="screen-result" class="screen hidden">
+    <div class="result-grid">
+      <section class="result-main">
+        <p class="eyebrow">YOUR CEILING</p>
+        <p id="result-ceiling" class="result-ceiling">0 m</p>
+        <p id="result-rank" class="result-rank">Ground Fog</p>
+        <p id="result-next" class="result-next"></p>
+        <div class="type-box">
+          <p class="eyebrow">PLAYER TYPE</p>
+          <p id="result-type" class="result-type">The Rookie</p>
+          <p id="result-type-line" class="result-type-line"></p>
+        </div>
+        <p id="result-note" class="result-note"></p>
+      </section>
+
+      <section class="result-radar" aria-label="Skill breakdown">
+        <div id="radar"></div>
+        <ul id="skill-list" class="skill-list"></ul>
+      </section>
+
+      <section class="panel result-side">
+        <div id="save-box">
+          <h2>ENTER YOUR TAG</h2>
+          <div id="tag-entry" class="tag-entry" role="group" aria-label="Three-letter tag"></div>
+          <button id="btn-save" class="btn btn-primary" type="button">SAVE SCORE</button>
+          <p class="controls-hint">Type letters or use the arrows &middot; Enter to save</p>
+        </div>
+        <div id="saved-box" class="hidden">
+          <h2 id="saved-title">TODAY'S BOARD</h2>
+          <p id="saved-place" class="saved-place"></p>
+          <ol id="result-board" class="board-list"></ol>
+          <button id="btn-again" class="btn btn-primary" type="button">PLAY AGAIN</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Staff panel -->
+  <dialog id="operator" class="operator">
+    <form method="dialog" id="operator-form">
+      <h2>Staff panel</h2>
+      <label class="field">Booth or event name (shown on the title and board screens)
+        <input id="op-booth" type="text" maxlength="40" autocomplete="off" placeholder="for example: Main Stage Booth">
+      </label>
+      <label class="check"><input id="op-sound" type="checkbox"> Sound effects and music</label>
+      <label class="check"><input id="op-attract" type="checkbox"> Play sound during the idle demo</label>
+      <div class="op-row">
+        <button id="op-board" class="btn btn-ghost" type="button">Open board window</button>
+        <button id="op-csv" class="btn btn-ghost" type="button">Export CSV</button>
+        <button id="op-json" class="btn btn-ghost" type="button">Export backup</button>
+        <button id="op-import" class="btn btn-ghost" type="button">Import backup</button>
+        <input id="op-file" type="file" accept="application/json,.json" hidden>
+      </div>
+      <div class="op-row">
+        <button id="op-clear-day" class="btn btn-danger" type="button">Clear today's scores</button>
+        <button id="op-clear-all" class="btn btn-danger" type="button">Clear all scores</button>
+      </div>
+      <p id="op-status" class="op-status" role="status"></p>
+      <p class="op-note">Scores are stored in this browser only. Nothing is sent anywhere.</p>
+      <div class="op-row op-end">
+        <button id="op-close" class="btn btn-primary" type="submit">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript><p class="noscript">Skill Ceiling needs JavaScript to run.</p></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
