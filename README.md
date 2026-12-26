@@ -249,7 +249,7 @@ test/, tools/smoke.mjs               tests
 The rules of the game never touch the browser. Time only advances through `step(state, dt)`, randomness comes from
 a seeded generator, and input arrives as plain `{ type, x, y }` objects in arena units, where the short side of
 the play area is always 1. So the same code plays the same on a phone and on a 1080p screen, and a run can be
-replayed exactly from its seed. The tests play thousands of simulated seconds in under a second.
+replayed exactly from its seed and its input. The tests play thousands of simulated seconds in under a second.
 
 All tuning numbers sit in a frozen config object at the top of each drill file.
 

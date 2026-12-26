@@ -13,9 +13,9 @@ tool are named as such, and so are the things that did not work.
   from **Air inside WebStorm** planned and implemented the game's biggest feature since the first version.
 - **Air's plan-mode session found a real bug that 88 passing tests had missed:** the same seed did not give two
   players the same drills. It wrote a failing test for it, fixed it, and built the daily challenge on top.
-- **Version two was again written in a terminal first, and then WebStorm's debugger found its worst bug.** The game and
+- **Version two was again written in a terminal first, and then WebStorm's debugger explained its worst bug.** The game and
   the second screen could show different gaps, and even different leaders, at the same moment. 260 tests had not
-  noticed. A logging breakpoint did (story 4).
+  noticed. One odd frame in a recording was the hint; a logging breakpoint showed how bad it was, and why (story 4).
 - **A person decided, an agent drove.** David Tan (the entrant) set the brief, played the game, and gave the
   go-aheads, including the two that only a person may give in the Air session ("trust this folder" and approving
   the plan). The WebStorm window itself was operated by the AI agent with the owner's authorization: it works the real IDE

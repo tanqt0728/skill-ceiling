@@ -533,7 +533,8 @@ async function partLine({ open, check, base }) {
   });
 
   // A second player beats the first, while the board shows the race.
-  await game.goto(`${base}/index.html?attract=0&bot=1&line=1&speed=6&skill=0.95`);
+  // Not faster: the result screen leaves after 40 game seconds, and the board is watched for 6.5 real ones.
+  await game.goto(`${base}/index.html?attract=0&bot=1&line=1&speed=4&skill=0.95`);
   await startWithSpace(game);
   await game.until((v) => v.phase === 'drill' && v.drill === 2, 'TRACK', 20000);
   const live = { mode: await boardMode(), ...(await board.eval('window.skillCeilingBoard.live()')), text: await board.text('body') };
