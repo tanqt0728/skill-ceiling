@@ -13,6 +13,9 @@ tool are named as such, and so are the things that did not work.
   from **Air inside WebStorm** planned and implemented the game's biggest feature since the first version.
 - **Air's plan-mode session found a real bug that 88 passing tests had missed:** the same seed did not give two
   players the same drills. It wrote a failing test for it, fixed it, and built the daily challenge on top.
+- **Version two was again written in a terminal first, and then WebStorm's debugger found its worst bug.** The game and
+  the second screen could show different gaps, and even different leaders, at the same moment. 260 tests had not
+  noticed. A logging breakpoint did (story 4).
 - **A person decided, an agent drove.** David Tan (the entrant) set the brief, played the game, and gave the
   go-aheads, including the two that only a person may give in the Air session ("trust this folder" and approving
   the plan). The WebStorm window itself was operated by the AI agent with the owner's authorization: it works the real IDE
@@ -22,13 +25,15 @@ tool are named as such, and so are the things that did not work.
 
 | Who | What |
 |---|---|
-| David Tan, the entrant | The brief (category, booth constraints, originality rules, "claim nothing unverified"). Played the game. Chose the daily challenge as the next feature. Authorised the agent to operate the IDE. Answered Claude Code's trust prompt and approved the Air session's plan himself. Decided which of the listed bugs to fix. |
-| Claude Code in a terminal ("the driving agent") | Wrote the first version (`e1542ba`). After that: operated WebStorm, wrote the briefs for the Air session, reviewed and re-tested what the Air session produced, typed the small fixes after the first inspection, wrote this file. |
-| WebStorm 2026.3.1 | Inspections, Rename refactorings with preview, run configurations, the JavaScript debugger, the commit window. Every commit after `e1542ba` up to `4c8cc00` was made from its commit window. |
+| David Tan, the entrant | The brief (category, booth constraints, originality rules, "claim nothing unverified"). Played the game. Chose the daily challenge as the next feature. Authorized the agent to operate the IDE, both times. Answered Claude Code's trust prompt and approved the Air session's plan himself. Decided which of the listed bugs to fix. |
+| Claude Code in a terminal ("the driving agent") | Wrote the first version (`e1542ba`). After that: operated WebStorm, wrote the briefs for the Air session, wrote version two (`1fbbcba`), reviewed and re-tested what the Air session produced, typed the small fixes after the first inspection, wrote this file. |
+| WebStorm 2026.3.1 and 2026.3.2 | Inspections, Rename refactorings with preview, Replace in Files, run configurations, the JavaScript debugger, the commit window. Every commit after `e1542ba` was made from its commit window. |
 | JetBrains Air (bundled Agents plugin in WebStorm) | Hosted the Claude Code session (Claude Opus) that planned the daily challenge, found the seed bug, implemented both and later fixed the score cap. |
 | Junie | **Not used.** Installing it needs the JetBrains AI terms, which the entrant had not accepted. |
 
-## Timeline (all on 2026-12-09)
+## Timeline
+
+### 2026-12-09
 
 | Step | Tool | Result | Evidence |
 |---|---|---|---|
@@ -43,6 +48,16 @@ tool are named as such, and so are the things that did not work.
 | Plan the daily challenge | Air session, plan mode | 318-line plan, six existing bugs listed | [`01-daily-challenge.plan.md`](docs/jetbrains/air-sessions/01-daily-challenge.plan.md) |
 | Implement it | Air session | 17 files, +580 -55, 14 new tests, 8 new end-to-end checks | [`02-implement.report.md`](docs/jetbrains/air-sessions/02-implement.report.md), commit `637cd48` |
 | Fix the score cap | Air session | 8 more tests | [`03-score-cap.report.md`](docs/jetbrains/air-sessions/03-score-cap.report.md), commit `c153b10` |
+
+### 2026-12-26, version two
+
+| Step | Tool | Result | Evidence |
+|---|---|---|---|
+| Version two as written in the terminal, committed | WebStorm commit window | 59 files | commit `1fbbcba` |
+| Inspect Code, whole project | WebStorm | **374 findings**, most of them false alarms | [`version-two-before.txt`](docs/jetbrains/inspections/version-two-before.txt), [screenshot](docs/jetbrains/screenshots/webstorm-16-inspection-version-two.png) |
+| Debugger on a running race, logging breakpoint | WebStorm | The board was sent another gap than the game showed (story 4) | [before](docs/jetbrains/screenshots/webstorm-17-debugger-two-gaps.png), [after](docs/jetbrains/screenshots/webstorm-18-debugger-after-fix.png) |
+| Fix, with tests that fail on the old code | driving agent; one line in the WebStorm editor | 262 tests and 75 end-to-end checks pass | commit `8c3ce9b`, [screenshot](docs/jetbrains/screenshots/webstorm-19-commit-same-race.png) |
+| Inspect Code after the fixes | WebStorm | **346 findings**, looked at by group and left on purpose | [`version-two-after.txt`](docs/jetbrains/inspections/version-two-after.txt) |
 
 The full log, including what was left alone on purpose, is [`docs/jetbrains/LOG.md`](docs/jetbrains/LOG.md).
 
@@ -120,6 +135,28 @@ commit window (`637cd48`, [screenshot](docs/jetbrains/screenshots/webstorm-14-co
 Third brief, same session, same rules ([`03-score-cap.report.md`](docs/jetbrains/air-sessions/03-score-cap.report.md)):
 earlier days now make room first, and the run just saved always keeps its place. Commit `c153b10`.
 
+## Story 4: two screens, two numbers
+
+Version two has a second screen for the people in the line. It shows the same race as the game: both climbers, the gap,
+who leads. Watching a recording, one frame looked wrong: +50 m on the game, 20 m on the board.
+
+So a scripted race ran under WebStorm's debugger (`scripted race in Chrome`), with a breakpoint on the line that sends
+the news to the board. It did not stop the game. It only logged three numbers each time: the gap on the game screen,
+the gap being sent, and the true gap. A typical line:
+
+> gap on the game screen 107 m, sent to the board 81 m, true 96 m
+
+Over 387 samples the sent gap was up to 213 m away from the true one, and five times it named the other climber as the
+leader. The cause was in the expression itself: the game sent the player's height as it is *drawn*, which glides behind
+the real value, and the rival's height as it *is*. The board then smoothed both again.
+
+The fix sends the true height of both. It also sends a big jump at once instead of up to a tenth of a second later. The
+same breakpoint after the fix: 396 samples, never more than 1 m off, which is rounding. A new test plays four whole
+races on both screens and compares every frame. On the old code it fails (seed 42: 117 m apart at worst, and 16 frames
+in which the screens clearly name different leaders). On the new code it passes. A separate run over 60 simulated races
+(315,000 frames) found the screens at most 37 m apart for a moment. They named different leaders in 0.08 % of the
+frames, always with a gap of 6 m or less, in the instant the lead changes.
+
 ## What did not work well
 
 - **Air's first brief was lost.** The brief typed into Air's "New Session" box was queued behind Claude Code's
@@ -130,17 +167,25 @@ earlier days now make room first, and the run just saved always keeps its place.
   Windows server). It stayed usable.
 - **Driving an IDE through screenshots is slow and clumsy.** Clicks on popup menu items often did nothing and
   arrow keys had to be used. A person at the keyboard would have done the same IDE work several times faster.
-- **Not done:** Junie. A screen-reader check of the new switch. A play test of the new build by a person (the first
-  version was played by the entrant; the daily challenge and the changed FLICK spawn area have only been played by
-  tests). B5 and B6 from the plan are listed and not fixed.
+- **Rename missed most of a property.** For `defences` (British spelling, on plain objects) the preview listed 3 code
+  references, although the name was used in ten files. The refactoring was canceled. Replace in Files with
+  "preserve case" changed all of them, and the tests confirmed it.
+- **Optimize Imports restyled the whole import block** to remove one unused name. The block was put back by hand,
+  without the name.
+- **Most of the 374 findings were noise:** 160 were in the archived logs of the first round, and the 19 "errors" are CSS
+  variables that scripts set.
+- **Not done:** Junie. A screen-reader check of the new switch. A play test of the new build by a person (the
+  entrant played the first version, and version two on the day before its last fixes; those fixes have only been
+  played by tests). B5 and B6 from the plan are listed and not fixed.
 
 ## How to check any of this
 
 - `git log`: `e1542ba` is the version from before any JetBrains tool. Every commit
-  after it up to `4c8cc00` came from WebStorm's commit window. Version 2, which came later, was written by an AI
-  coding agent in a terminal, not in WebStorm (see the README); this file does not cover it.
-- `.idea/`: written by the IDE, not by hand. `runConfigurations/` holds the three configurations named above.
+  after it came from WebStorm's commit window. `1fbbcba` is version two as it was written in a terminal, before
+  WebStorm looked at it; `8c3ce9b` is what the inspection and the debugger changed.
+- `.idea/`: written by the IDE, except `runConfigurations/scripted_race_in_Chrome.xml`, which the agent typed as a copy of
+  the IDE's own `game in Chrome`. `runConfigurations/` holds the configurations named above.
 - `docs/jetbrains/`: inspection summaries from WebStorm's XML export, the Air session's briefs, plan and reports
   as they were, and screenshots of the real IDE window.
-- The numbers quoted here (102 tests, 37 end-to-end checks) belong to commit `4c8cc00`. To reproduce them, run
-  `git checkout 4c8cc00`, then `npm test` and `npm run smoke`. Version 2 has more of both.
+- To reproduce the numbers of a story, check out its commit (`637cd48` for 102 tests and 37 end-to-end checks,
+  `8c3ce9b` for 262 and 75), then run `npm test` and `npm run smoke`.

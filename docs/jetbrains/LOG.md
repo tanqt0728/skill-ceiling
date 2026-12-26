@@ -46,3 +46,28 @@ Verified by the agent after the first round: `npm test` 88 pass; `npm run smoke`
   owner's choice.
 - A person has not played the new build yet.
 - Junie: not installed. Installing it means accepting the JetBrains AI terms, which nobody has agreed to.
+
+## 2026-12-26: version two, on the owner's home computer
+
+WebStorm 2026.3.2 was installed on 2026-12-25 from download.jetbrains.com. The owner accepted the user agreement and
+logged in himself, and allowed the agent to operate the WebStorm window while he was away from the computer. As before,
+code edits that are not named as IDE steps were typed by the agent outside the IDE, in the project WebStorm had open.
+
+| Step | Tool | Result |
+|---|---|---|
+| Commit `1fbbcba` (59 files) | WebStorm commit window | Version two exactly as Claude Code wrote it in a terminal, before WebStorm looked at it. 260 tests pass. |
+| Inspect Code, whole project, Project Default profile | WebStorm | **374 findings** (`inspections/version-two-before.txt`, screenshot 16). 160 are in the older files of this folder. False alarms: 19 CSS "errors" (variables that scripts set, all with a fallback), 31 "unused" CSS selectors (built in JS strings), `pathLength` on an SVG element, 5 deliberate bit operations. |
+| New JavaScript Debug configuration `scripted race in Chrome` | typed by the agent as a copy of `game in Chrome`, run in WebStorm | Opens the game with the simulated player, so a whole race runs under the debugger without a person. |
+| Debugger, non-suspending "Evaluate and log" breakpoint with a condition (`phase === 'drill'`) at `src/main.js:253` | WebStorm | Logged the gap on the game screen, the gap sent to the board and the true gap. 387 samples: sent against true, median 4 m, nine of ten within 28 m, worst 213 m, five samples with the other climber as the leader (screenshot 17). Cause: the player's height was sent as drawn, the rival's as it is, and the board smooths both again. |
+| Fix | the agent; the call in `src/main.js` was changed with Replace in the WebStorm editor | True heights for both, a jump of 25 m or more is sent at once (`createTicker` in `src/live.js`), the shout over the gap agrees with the number under it, and the plate "YOU PASSED ..." is drawn in front of the mast in SNAP. New tests failed first: seed 42, nine frames of ten within 36 m, at worst 117 m, 16 frames with another leader. |
+| The same breakpoint after the fix, now reading the real message | WebStorm | 396 samples: never more than 1 m from the true gap (screenshot 18). |
+| Refactor, Rename on `defences` | WebStorm | Canceled at the preview: 3 code references found, ten files use the name. |
+| Replace in Files, `defence` to `defense`, preserve case, `*.js, *.mjs, *.html, *.css` | WebStorm | All spellings changed in one step, tests pass. |
+| Optimize Imports in `src/board.js` | WebStorm | Removed the unused `ceilingOf` and restyled the block. The old style was put back by hand. |
+| "Coding assistance for Node.js" on | WebStorm settings | The unresolved Node names are gone (34 unresolved references became 7). More test files are type-checked now, so the notes on argument types went from 17 to 47. |
+| Other real findings | the agent | Unused export `RACERS`, 12 JSDoc notes where the comment did not match the function, return types without `null`, grammar and long sentences in the README. |
+| Inspect Code after the fixes | WebStorm | **346 findings** (`inspections/version-two-after.txt`). Left on purpose: the false alarms above; 194 spelling notes, of which the 49 in the game, its tests and the main documents are hex numbers, technical words and names; type notes on short test fixtures. |
+| Commit `8c3ce9b` (19 files) | WebStorm commit window | "Make both screens show the same race" (screenshot 19). `npm test` 262 pass, `npm run smoke` 75 checks pass. |
+
+Not done in this round: no Air session was run on version two. Nobody has played the code after `1fbbcba` by hand; the
+owner played version two the day before.

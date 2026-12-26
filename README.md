@@ -208,9 +208,12 @@ session started from Air inside WebStorm that planned the daily challenge, found
 players the same drills, fixed it and built the feature. After the first commit, every commit up to `4c8cc00` was made
 from WebStorm's commit window.
 
-Version 2 came after that and was **not** made in WebStorm: the line, the live race and climb, HOUSE BOT, the live
-board, the take-home card, the new art and sound, and the harder drills were written by an AI coding agent (Claude,
-through Claude Code) in a terminal, on a copy of the project. The WebStorm inspections do not cover that code.
+Version 2 was first written outside JetBrains tools: the line, the live race and climb, HOUSE BOT, the live board, the
+take-home card, the new art and sound, and the harder drills came from an AI coding agent (Claude, through Claude Code)
+in a terminal. That state is commit `1fbbcba`. Then it went through **WebStorm** too. An inspection of the whole project
+gave 374 findings, most of them false alarms. A logging breakpoint in the debugger showed that the game and the second
+screen could disagree about the gap, and even about who leads; commit `8c3ce9b` fixes that and has a test for it. Both
+commits and the ones after them were made from WebStorm's commit window.
 
 - [`AI_SHOWCASE.md`](AI_SHOWCASE.md): the story, with who did what and what did not work.
 - [`docs/jetbrains/`](docs/jetbrains/): the log, inspection summaries, the Air session's briefs, plan and reports,
