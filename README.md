@@ -135,7 +135,7 @@ Useful addresses:
    other screen and make it full screen. It must be the same browser on the same PC: the two windows share the
    browser's local storage, and the board updates the moment a score is saved.
    While somebody plays, it shows the race live: both climbers, the gap in very large type, streaks, broken ceilings
-   and then who won, until the winner has entered a tag. Between runs it shows who to beat, and the scores.
+   and then who won, until the winner has entered a tag. Between runs, it shows who to beat and the scores.
 4. In the Staff panel, type the booth or event name. It appears on the title screen, the board and the cards.
 5. Turn on **Booth lock** in the Staff panel, or open `/index.html?booth=1`. It hides the sound, full screen and daily
    switches from visitors and turns the keys `M`, `F`, `D` and `Shift` + `O` off. The Staff panel still opens with a
@@ -172,10 +172,14 @@ npm run smoke    # end-to-end test in a headless Chrome or Edge, about eight min
 npm run sound    # renders every sound and song in a headless Chrome and measures it
 ```
 
-`npm test` covers the five drills, scoring, ranks, player types, the recorded climbs and HOUSE BOT, the line and its
-rules, the live messages, the card links, the QR encoder (its codes are read back by a separate decoder in the test),
-the leaderboard, CSV and backup handling, the daily challenge, the notes of all songs and effects, the words of every
-result, and a few repository checks (the offline cache lists every file, no remote files, no personal data).
+`npm test` covers:
+
+- the five drills, scoring, ranks, player types, the recorded climbs, HOUSE BOT, the line and its rules;
+- the live messages, and that the game and the board show the same race at the same moment;
+- the card links and the QR encoder, whose codes are read back by a separate decoder in the test;
+- the leaderboard, CSV and backup handling, the daily challenge, and the words of every result;
+- the notes of all songs and effects;
+- the repository itself: the offline cache lists every file, no remote files, no personal data.
 
 `npm run smoke` needs Chrome or Edge installed (set `CHROME_PATH` if it is somewhere unusual). It starts the server
 and a headless browser with a throw-away profile, then plays the game through the DevTools Protocol with real mouse,
@@ -241,8 +245,8 @@ test/, tools/smoke.mjs               tests
 
 The rules of the game never touch the browser. Time only advances through `step(state, dt)`, randomness comes from
 a seeded generator, and input arrives as plain `{ type, x, y }` objects in arena units, where the short side of
-the play area is always 1. That is why the same code plays the same on a phone and on a 1080p screen, why a run
-can be replayed exactly from its seed, and why the tests can play thousands of simulated seconds in under a second.
+the play area is always 1. So the same code plays the same on a phone and on a 1080p screen, and a run can be
+replayed exactly from its seed. The tests play thousands of simulated seconds in under a second.
 
 All tuning numbers sit in a frozen config object at the top of each drill file.
 

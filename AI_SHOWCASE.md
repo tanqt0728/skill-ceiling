@@ -15,7 +15,7 @@ tool are named as such, and so are the things that did not work.
   players the same drills. It wrote a failing test for it, fixed it, and built the daily challenge on top.
 - **A person decided, an agent drove.** David Tan (the entrant) set the brief, played the game, and gave the
   go-aheads, including the two that only a person may give in the Air session ("trust this folder" and approving
-  the plan). The WebStorm window itself was operated by the AI agent with his authorisation: it works the real IDE
+  the plan). The WebStorm window itself was operated by the AI agent with the owner's authorization: it works the real IDE
   through screenshots, mouse clicks and key presses. That is unusual, so it is said here plainly.
 
 ## Who did what
@@ -52,10 +52,10 @@ The first version passed its own 88 tests and an end-to-end test, so it looked f
 inspection still reported 93 findings. Most were not bugs, and sorting them was the work:
 
 - **Fixed (real):** the player-facing text mixed British and American spelling ("DEAD CENTRE", "metres") in a game
-  for a US team's booth; `markup.js` carried an option nothing passed any more; `serve.mjs` threw an error only to
+  for a US team's booth; `markup.js` carried an option nothing passed anymore; `serve.mjs` threw an error only to
   catch it two lines later; a JSDoc block described a callback that did not exist; two promises were dropped.
 - **Renamed with the IDE, not by search and replace:** `formatMetres` appears in 18 places across source and tests.
-  The Rename refactoring with its preview window changed all of them in one step, and the tests passed afterwards.
+  The Rename refactoring with its preview window changed all of them in one step, and the tests passed afterward.
 - **Left on purpose, with the reason written down:** 13 "unused CSS selector" warnings (the classes are built in
   JavaScript strings, which the inspection cannot see), spelling warnings on hex literals and font names, two
   `http://` links that point at localhost.
@@ -81,7 +81,7 @@ So the game was started under WebStorm's JavaScript debugger (`game in Chrome`),
 
 Result: no code change. The value of the session was a "yes" that could be shown, where before there was only an
 assumption. The same session also explained a Start click that seemed to do nothing: the title had been idle for 15
-seconds, the demo had just begun, and the first press only closes the demo. That is the intended behaviour.
+seconds, the demo had just begun, and the first press only closes the demo. That is the intended behavior.
 
 ## Story 3: Air's plan mode found the bug, then built the feature
 

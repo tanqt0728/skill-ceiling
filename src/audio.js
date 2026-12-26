@@ -554,7 +554,7 @@ export function createAudio({ context = null } = {}) {
         tone({ note: CHORDS[name].root, type: 'sine', dur, attack: 0.01, gain: 0.22, at });
       }
     },
-    /** Three defences in a row: the longest and biggest sound in the game. */
+    /** Three defenses in a row: the longest and biggest sound in the game. */
     retire() {
       duck(0.1, 3.6);
       noise({ dur: 0.75, gain: 0.36, swell: true, freq: 900, to: 5000 });

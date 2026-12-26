@@ -7,7 +7,7 @@ import { MAX_TS, dayKey, sanitizeTag } from './leaderboard.js';
 import { compareRun, houseRival, normalizeRival } from './rival.js';
 
 export const LINE_KEY = 'skill-ceiling.line.v1';
-export const DEFENCES_TO_RETIRE = 3;
+export const DEFENSES_TO_RETIRE = 3;
 export const MAX_RUNS_PER_SEED = 10;
 const MAX_HISTORY = 20;
 
@@ -18,13 +18,13 @@ const MAX_HISTORY = 20;
  * @property {string} day local calendar day, YYYY-MM-DD
  * @property {(number|null)} seed null until the first run of the line is over
  * @property {(Rival|null)} champion null while HOUSE BOT holds the line
- * @property {number} defences challengers the champion has beaten in a row
+ * @property {number} defenses challengers the champion has beaten in a row
  * @property {number} runs finished runs on this seed
- * @property {Array<{tag: string, score: number, defences: number, reason: ('undefeated'|'full'), ts: number}>} history
+ * @property {Array<{tag: string, score: number, defenses: number, reason: ('undefeated'|'full'), ts: number}>} history
  *   champions of closed lines, oldest first; it carries over to the next day
  */
 
-const freshLine = (day, seed, history) => ({ day, seed, champion: null, defences: 0, runs: 0, history });
+const freshLine = (day, seed, history) => ({ day, seed, champion: null, defenses: 0, runs: 0, history });
 
 const count = (v, max) => (Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0);
 
@@ -32,7 +32,7 @@ function cleanHistory(list) {
   if (!Array.isArray(list)) return [];
   return list
     .filter((h) => h && typeof h === 'object' && Number.isFinite(h.score) && Number.isFinite(h.ts) && h.ts > 0 && h.ts <= MAX_TS && ['undefeated', 'full'].includes(h.reason))
-    .map((h) => ({ tag: sanitizeTag(h.tag), score: Math.min(10000, Math.max(0, h.score)), defences: count(h.defences, MAX_RUNS_PER_SEED), reason: h.reason, ts: h.ts }))
+    .map((h) => ({ tag: sanitizeTag(h.tag), score: Math.min(10000, Math.max(0, h.score)), defenses: count(h.defenses, MAX_RUNS_PER_SEED), reason: h.reason, ts: h.ts }))
     .slice(-MAX_HISTORY);
 }
 
@@ -57,7 +57,7 @@ export function loadLine(storage, now) {
   if (data.champion && (!champion || champion.seed !== seed)) return freshLine(day, null, history);
   return {
     day, seed, champion,
-    defences: champion ? count(data.defences, DEFENCES_TO_RETIRE - 1) : 0,
+    defenses: champion ? count(data.defenses, DEFENSES_TO_RETIRE - 1) : 0,
     runs: count(data.runs, MAX_RUNS_PER_SEED - 1),
     history,
   };
@@ -86,10 +86,10 @@ export function opponentFor(line, { freshSeed, arena }) {
 
 /**
  * Books a finished run. The higher ceiling holds the line and a tie goes to
- * whoever held it. After DEFENCES_TO_RETIRE defences the champion retires
+ * whoever held it. After DEFENSES_TO_RETIRE defenses the champion retires
  * undefeated, and after MAX_RUNS_PER_SEED runs the line is full; both open a
  * new line on `freshSeed`. A guest, who left without a tag, can win a race but
- * never becomes champion: whoever held the line keeps it, without a defence.
+ * never becomes champion: whoever held the line keeps it, without a defense.
  *
  * The run must belong to this line. If the line has moved on in the meantime,
  * the run changes nothing: another seed (a second window), another day (a run
@@ -115,15 +115,15 @@ export function settleLine(line, playerRival, freshSeed, now, { guest = false, s
   const { win: won } = compareRun(playerRival.skills, holder);
   const takes = won && !guest;
   const champion = takes ? playerRival : held;
-  const defences = takes || !held ? 0 : line.defences + (won ? 0 : 1);
+  const defenses = takes || !held ? 0 : line.defenses + (won ? 0 : 1);
   const runs = line.runs + 1;
 
-  const retires = defences >= DEFENCES_TO_RETIRE;
+  const retires = defenses >= DEFENSES_TO_RETIRE;
   if (retires || runs >= MAX_RUNS_PER_SEED) {
-    const closed = champion && { tag: champion.tag, score: ceilingOf(champion.skills), defences, reason: retires ? 'undefeated' : 'full', ts: now };
+    const closed = champion && { tag: champion.tag, score: ceilingOf(champion.skills), defenses, reason: retires ? 'undefeated' : 'full', ts: now };
     const history = closed ? [...line.history, closed].slice(-MAX_HISTORY) : line.history;
     return { line: freshLine(dayKey(now), freshSeed >>> 0, history), outcome: retires ? 'retires' : 'line-full', champion, won, counted: true };
   }
   const outcome = takes ? (held ? 'takes' : 'first') : held ? 'holds' : 'house-holds';
-  return { line: { ...line, seed: playerRival.seed, champion, defences, runs }, outcome, champion, won, counted: true };
+  return { line: { ...line, seed: playerRival.seed, champion, defenses, runs }, outcome, champion, won, counted: true };
 }

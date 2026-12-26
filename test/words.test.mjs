@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PUBLIC_CARD_PAGE, SO_CLOSE, cardPageFor, defenceText, drillVerdict, gapLine, lineStake, savedWords, titleRules, titleWords, verdict } from '../src/words.js';
+import { PUBLIC_CARD_PAGE, SO_CLOSE, cardPageFor, defenseText, drillVerdict, gapLine, lineStake, savedWords, titleRules, titleWords, verdict } from '../src/words.js';
 import { houseRival, rivalFromScores } from '../src/rival.js';
 import { ARENA } from './helpers.mjs';
 
 const kai = rivalFromScores({ tag: 'KAI', skills: [70, 71, 72, 73, 74], seed: 5, arena: ARENA });
 const house = houseRival(5, ARENA);
-const booked = (outcome, defences = 0, counted = true) => ({ outcome, counted, line: { champion: outcome === 'retires' || outcome === 'line-full' ? null : kai, defences } });
+const booked = (outcome, defenses = 0, counted = true) => ({ outcome, counted, line: { champion: outcome === 'retires' || outcome === 'line-full' ? null : kai, defenses } });
 
 test('words: the gap line says who is ahead and by how much', () => {
   assert.equal(gapLine(340, 'KAI'), '+340 m ahead of KAI');
@@ -17,15 +17,15 @@ test('words: the gap line says who is ahead and by how much', () => {
 });
 
 test('words: the title names whoever holds the line, with height and wins', () => {
-  const w = titleWords({ kind: 'line', rival: kai, defences: 2 });
-  assert.deepEqual([w.label, w.name, w.meters, w.defences], ['KAI HOLDS THE LINE', 'KAI', '7,200 m', 2]);
+  const w = titleWords({ kind: 'line', rival: kai, defenses: 2 });
+  assert.deepEqual([w.label, w.name, w.meters, w.defenses], ['KAI HOLDS THE LINE', 'KAI', '7,200 m', 2]);
   assert.match(w.note, /^2 wins\. One more and KAI retires undefeated\.$/);
-  assert.match(titleWords({ kind: 'line', rival: kai, defences: 1 }).note, /^1 win\. 2 more/);
+  assert.match(titleWords({ kind: 'line', rival: kai, defenses: 1 }).note, /^1 win\. 2 more/);
   const open = titleWords({ kind: 'line', rival: house });
-  assert.deepEqual([open.label, open.name, open.defences], ['THE LINE IS OPEN', 'HOUSE BOT', null]);
+  assert.deepEqual([open.label, open.name, open.defenses], ['THE LINE IS OPEN', 'HOUSE BOT', null]);
   assert.match(titleWords({ kind: 'daily', rival: house, day: '2027-01-09' }).label, /DAILY CHALLENGE · 2027-01-09/);
   assert.equal(titleWords({ kind: 'link', rival: kai }).label, 'KAI CHALLENGES YOU');
-  assert.match(defenceText('KAI', 0), /^New champion\./);
+  assert.match(defenseText('KAI', 0), /^New champion\./);
 });
 
 test('words: the title explains the kind of race that is on', () => {
@@ -63,9 +63,9 @@ test('words: nobody is told they hold the line when they do not', () => {
   const line = { kind: 'line', rival: kai };
   const win = { win: true, margin: 300 };
   const zed = { tag: 'ZED', skills: [90, 90, 90, 90, 90] };
-  const settled = (o) => ({ outcome: 'takes', counted: true, won: true, champion: zed, line: { champion: zed, defences: 0 }, ...o });
+  const settled = (o) => ({ outcome: 'takes', counted: true, won: true, champion: zed, line: { champion: zed, defenses: 0 }, ...o });
   // The tenth run closes the line: the winner takes the run, not the line.
-  const last = settled({ outcome: 'line-full', line: { champion: null, defences: 0 } });
+  const last = settled({ outcome: 'line-full', line: { champion: null, defenses: 0 } });
   assert.equal(lineStake(line, win, last), 'last');
   assert.equal(verdict(win, line, last).title, 'YOU WIN THE LAST RUN');
   assert.equal(savedWords({ ...line, name: 'ZED', win: true, settled: last }), 'ZED wins the last run. A new line is open.');

@@ -3,13 +3,15 @@
 // file only builds and checks plain objects, the pages send and receive them.
 // The same channel also carries {type:'scores'} and {type:'settings'}.
 
-import { DRILLS, currentDrill, drillProgress, liveScores } from './run.js';
-import { MAX_CEILING, SKILLS, altitudeOf, archetypeFor, ceilingOf, cleanScores, rankFor } from './scoring.js';
+import { DRILLS, currentDrill, drillProgress, liveCeiling, liveScores } from './run.js';
+import { MAX_CEILING, SKILLS, archetypeFor, ceilingOf, cleanScores, rankFor } from './scoring.js';
 import { sanitizeTag } from './leaderboard.js';
 import { HOUSE_TAG, compareRun, rivalAltitude } from './rival.js';
 
 export const LIVE_VERSION = 1;
 export const LIVE_PHASES = Object.freeze(['intro', 'drill', 'outro', 'result', 'end']);
+const LIVE_EVERY = 100; // milliseconds between messages while the race goes on
+const LIVE_JUMP = 25; // meters; a bigger step of either climber is sent at once
 const TONE = /^[a-z]{1,12}$/; // it may end up in a class name
 
 const num = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
@@ -35,20 +37,41 @@ export function liveOutcome({ scores, rival = null, tag = null, line = null }) {
 }
 
 /**
- * Builds one message.
- * @param {{phase: string, run?: (Object|null), rival?: (Object|null), altitude?: number, streak?: number, call?: (Object|null), outcome?: (Object|null)}} state
+ * Says when the next message is due. One hit in SNAP or RADAR can be worth more
+ * than 100 m: the board would trail behind the game if that waited for its turn.
+ * @returns {function(number, Object, (Object|null)): boolean} call it every frame with the time in milliseconds
+ */
+export function createTicker() {
+  let at = -Infinity;
+  let mine = 0;
+  let theirs = 0;
+  return (now, run, rival) => {
+    const a = liveCeiling(run);
+    const b = rival ? rivalAltitude(rival, run) : 0;
+    if (now - at < LIVE_EVERY && Math.abs(a - mine) < LIVE_JUMP && Math.abs(b - theirs) < LIVE_JUMP) return false;
+    at = now;
+    mine = a;
+    theirs = b;
+    return true;
+  };
+}
+
+/**
+ * Builds one message. Both heights are the true ones of this moment, not the
+ * gliding ones the game draws: the board smooths both climbers itself, and
+ * smoothing only one of them twice would show another gap than the game.
+ * @param {{phase: string, run?: (Object|null), rival?: (Object|null), streak?: number, call?: (Object|null), outcome?: (Object|null)}} state
  *   run: the active or just finished run, null when there is none (phase 'end');
- *   altitude: what the game shows right now, by default the live ceiling;
  *   streak: by default the streak of the active drill;
  *   call: a shout such as {id, text, tone: 'good'}; give each shout its own id, so the board can show it once.
  *   tone is one lower-case word, 'info' when it is missing;
  *   outcome: from liveOutcome, in the result phase
  */
-export function liveMessage({ phase, run = null, rival = null, altitude, streak, call = null, outcome = null }) {
+export function liveMessage({ phase, run = null, rival = null, streak, call = null, outcome = null }) {
   const def = run ? currentDrill(run) : DRILLS[0];
   const scores = run ? liveScores(run).map(tenth) : [];
   const finished = !!run && run.done;
-  const height = Math.round(num(altitude ?? altitudeOf(scores), 0, MAX_CEILING));
+  const height = run ? Math.round(num(liveCeiling(run), 0, MAX_CEILING)) : 0;
   return {
     type: 'live',
     v: LIVE_VERSION,

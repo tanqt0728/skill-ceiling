@@ -6,7 +6,7 @@
 //   reveal  the run is over: who holds the line, until the player has signed or left
 
 import { RANKS, ceilingOf, formatMeters, ranksCrossed } from '../scoring.js';
-import { DEFENCES_TO_RETIRE } from '../line.js';
+import { DEFENSES_TO_RETIRE } from '../line.js';
 import { HOUSE_TAG, createLead, updateLead } from '../rival.js';
 
 export const SILENCE = 3; // seconds without a message until the table comes back
@@ -135,8 +135,9 @@ export function receive(live, msg, now) {
 /**
  * The game may book a run only when the player saves it. If that sends the
  * champion into retirement after the reveal is over, it is shown once more.
- * @param {number} closedAt time of the newest closed line in this line's history
- * @param {number} knownAt the same, as it was before
+ * closedAt is the time of the newest closed line in this line's history,
+ * knownAt the same as it was before.
+ * @returns {boolean} true when the board changes to that view
  */
 export function lineClosed(live, closedAt, knownAt, now) {
   if (closedAt <= knownAt || live.view !== 'table' || !live.result || now - live.resultAt > RECALL) return false;
@@ -149,7 +150,7 @@ const glide = (from, to, k) => (Math.abs(to - from) < 6 ? to : from + (to - from
 
 /**
  * Moves the picture on to `now`.
- * @returns {Array<{type: string}>} ceiling (with `rank`), overtake, overtaken
+ * @returns {Array<{type: string, rank?: Object}>} ceiling (with `rank`), overtake, overtaken
  */
 export function tick(live, now) {
   const dt = Math.min(0.1, Math.max(0, now - live.at));
@@ -228,7 +229,7 @@ export function revealOf(outcome, line, { now = 0 } = {}) {
   const facts = {
     player: me, rival, taken: outcome.taken, mine: count('player'), theirs: count('rival'),
     climb: [formatMeters(outcome.ceiling), outcome.rank, outcome.type],
-    defences: null, note: '', tone: outcome.win || !rival ? 'player' : 'rival', entering: outcome.win && !outcome.tag,
+    defenses: null, note: '', tone: outcome.win || !rival ? 'player' : 'rival', entering: outcome.win && !outcome.tag,
   };
   if (!rival) return { ...facts, name: me, verb: 'REACHES', margin: formatMeters(outcome.ceiling) };
 
@@ -242,17 +243,17 @@ export function revealOf(outcome, line, { now = 0 } = {}) {
   const full = outcome.line === 'last' || (!!news && news.reason === 'full');
 
   if (news && news.reason === 'undefeated') {
-    return { ...facts, name, verb: 'RETIRES UNDEFEATED', margin: `${DEFENCES_TO_RETIRE} WINS IN A ROW`, tone: 'legend', defences: DEFENCES_TO_RETIRE, note: 'A new line is open. Be the first to hold it.' };
+    return { ...facts, name, verb: 'RETIRES UNDEFEATED', margin: `${DEFENSES_TO_RETIRE} WINS IN A ROW`, tone: 'legend', defenses: DEFENSES_TO_RETIRE, note: 'A new line is open. Be the first to hold it.' };
   }
   if (full) return { ...facts, name, verb: outcome.win ? 'TAKES THE LAST RUN' : house ? 'WINS THE LAST RUN' : 'HOLDS TO THE END', margin, note: 'This line ends here. A new one opens.' };
-  if (outcome.win) return { ...facts, name, verb: 'TAKES THE LINE', margin, defences: 0, note: `Win ${DEFENCES_TO_RETIRE} in a row to retire undefeated` };
+  if (outcome.win) return { ...facts, name, verb: 'TAKES THE LINE', margin, defenses: 0, note: `Win ${DEFENSES_TO_RETIRE} in a row to retire undefeated` };
   if (house) return { ...facts, name, verb: 'WINS THE RACE', margin, note: 'The line is still open. Beat the bot to take it.' };
-  return { ...facts, name, verb: 'HOLDS THE LINE', margin, defences: line.defences, note: defenceNote(rival, line.defences) };
+  return { ...facts, name, verb: 'HOLDS THE LINE', margin, defenses: line.defenses, note: defenseNote(rival, line.defenses) };
 }
 
 /** "1 more win and LEO retires undefeated" */
-export function defenceNote(tag, defences) {
-  const left = DEFENCES_TO_RETIRE - defences;
+export function defenseNote(tag, defenses) {
+  const left = DEFENSES_TO_RETIRE - defenses;
   return `${left} more win${left === 1 ? '' : 's'} and ${tag} retires undefeated`;
 }
 

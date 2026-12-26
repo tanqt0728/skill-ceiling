@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 
 import { LIVE_PHASES, liveMessage, liveOutcome, isLiveMessage } from '../src/live.js';
 import { houseRival, rivalFromScores } from '../src/rival.js';
-import { createRun, stepRun, inputRun } from '../src/run.js';
-import { ceilingOf } from '../src/scoring.js';
+import { createRun, stepRun, inputRun, liveCeiling } from '../src/run.js';
+import { ceilingOf, rankFor } from '../src/scoring.js';
 import { createBot } from '../src/bot.js';
 import { mulberry32 } from '../src/rng.js';
 import { ARENA, DT } from './helpers.mjs';
@@ -55,12 +55,14 @@ test('live: a message without a run, a rival or a tag is still complete', () => 
   assert.deepEqual(LIVE_PHASES, ['intro', 'drill', 'outro', 'result', 'end']);
 });
 
-test('live: the shown altitude and the shout can be passed in, and are kept in range', () => {
+test('live: the height is the true one of the run, whatever the caller draws; a shout is kept in range', () => {
   const run = createRun(1, ARENA);
-  assert.equal(liveMessage({ phase: 'intro', run, altitude: 3512.4 }).altitude, 3512);
-  assert.equal(liveMessage({ phase: 'intro', run, altitude: 3512.4 }).rank, 'Cumulus');
-  assert.equal(liveMessage({ phase: 'intro', run, altitude: NaN }).altitude, 0);
-  assert.equal(liveMessage({ phase: 'intro', run, altitude: 99999 }).altitude, 10000);
+  run.scores = [80, 60];
+  run.index = 2;
+  assert.equal(liveMessage({ phase: 'intro', run }).altitude, liveCeiling(run));
+  assert.equal(liveMessage({ phase: 'intro', run }).rank, rankFor(liveCeiling(run)).name);
+  assert.equal(liveMessage({ phase: 'intro', run, altitude: 3512.4 }).altitude, liveCeiling(run));
+  assert.equal(liveMessage({ phase: 'end' }).altitude, 0);
   assert.equal(liveMessage({ phase: 'drill', run, streak: 7 }).streak, 7);
   assert.deepEqual(liveMessage({ phase: 'drill', run, call: { id: 'c1', text: 'x'.repeat(99), tone: 'x" onload' } }).call, { id: 'c1', text: 'x'.repeat(40), tone: 'info' });
 });

@@ -4,7 +4,7 @@
 // both windows only need to be open in the same browser on the same machine.
 
 import { loadEntries, loadSettings, entriesForDay, dailyForDay, normalEntries, dayKey } from './leaderboard.js';
-import { SKILLS, ceilingOf, formatMeters } from './scoring.js';
+import { SKILLS, formatMeters } from './scoring.js';
 import { loadLine } from './line.js';
 import { HOUSE_TAG } from './rival.js';
 import { isLiveMessage } from './live.js';
@@ -82,9 +82,9 @@ function rowsHTML(runs, freshIds) {
 
 /** Who to beat now, in the words of the title screen, and the champions who left undefeated. */
 function renderLine(line) {
-  const { champion, defences } = line;
+  const { champion, defenses } = line;
   const rival = champion || { tag: HOUSE_TAG, skills: [0, 0, 0, 0, 0], house: true };
-  const words = titleWords({ kind: 'line', rival, defences });
+  const words = titleWords({ kind: 'line', rival, defenses });
   put('holder-title', words.label);
   put('holder-tag', words.name);
   byId('holder-beat').style.setProperty('--em-all', emWidth(`BEAT ${words.name}`).toFixed(2));
@@ -93,7 +93,7 @@ function renderLine(line) {
   put('holder-score', champion ? words.meters : ''); // the bot's height is only known when a run starts
   put('holder-plain', words.plain);
   put('holder-note', words.note);
-  byId('holder-pips').innerHTML = champion ? pipsHTML(defences) : '';
+  byId('holder-pips').innerHTML = champion ? pipsHTML(defenses) : '';
   poster.name = words.name;
   poster.house = !champion;
   const legends = undefeated(line);
@@ -266,8 +266,8 @@ function renderReveal(restart = true) {
     byId('reveal-skills').innerHTML = html;
   }
   byId('reveal-skills').querySelectorAll('li').forEach((li, i) => li.style.setProperty('--i', String(i)));
-  byId('reveal-defences').classList.toggle('hidden', r.defences === null);
-  byId('reveal-pips').innerHTML = pipsHTML(r.defences || 0);
+  byId('reveal-defenses').classList.toggle('hidden', r.defenses === null);
+  byId('reveal-pips').innerHTML = pipsHTML(r.defenses || 0);
   if (restart) {
     document.body.classList.remove('view-reveal');
     void box.offsetWidth;

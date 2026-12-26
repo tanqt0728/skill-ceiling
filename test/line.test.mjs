@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { LINE_KEY, DEFENCES_TO_RETIRE, MAX_RUNS_PER_SEED, loadLine, saveLine, opponentFor, settleLine } from '../src/line.js';
+import { LINE_KEY, DEFENSES_TO_RETIRE, MAX_RUNS_PER_SEED, loadLine, saveLine, opponentFor, settleLine } from '../src/line.js';
 import { houseRival, rivalFromScores } from '../src/rival.js';
 import { dayKey } from '../src/leaderboard.js';
 import { ARENA } from './helpers.mjs';
@@ -28,7 +28,7 @@ function play(line, runs) {
 
 test('line: a new line has no seed and no champion, so HOUSE BOT waits there', () => {
   const line = emptyLine();
-  assert.deepEqual(line, { day: dayKey(NOW), seed: null, champion: null, defences: 0, runs: 0, history: [] });
+  assert.deepEqual(line, { day: dayKey(NOW), seed: null, champion: null, defenses: 0, runs: 0, history: [] });
   const { seed, rival } = opponentFor(line, { freshSeed: SEED, arena: ARENA });
   assert.equal(seed, SEED);
   assert.deepEqual(rival, houseRival(SEED, ARENA));
@@ -39,12 +39,12 @@ test('line: beating HOUSE BOT makes the first champion, losing leaves HOUSE BOT 
   assert.equal(lost.outcome, 'house-holds');
   assert.equal(lost.won, false);
   assert.equal(lost.champion, null);
-  assert.deepEqual([lost.line.seed, lost.line.champion, lost.line.runs, lost.line.defences], [SEED, null, 1, 0]);
+  assert.deepEqual([lost.line.seed, lost.line.champion, lost.line.runs, lost.line.defenses], [SEED, null, 1, 0]);
   assert.equal(opponentFor(lost.line, { freshSeed: 1, arena: ARENA }).seed, SEED, 'the seed stays, fresh or not');
   assert.equal(won.outcome, 'first');
   assert.equal(won.won, true);
   assert.equal(won.champion.tag, 'KAI');
-  assert.deepEqual([won.line.runs, won.line.defences], [2, 0]);
+  assert.deepEqual([won.line.runs, won.line.defenses], [2, 0]);
   const next = opponentFor(won.line, { freshSeed: 1, arena: ARENA });
   assert.equal(next.seed, SEED, 'the next player gets the same seed');
   assert.equal(next.rival.tag, 'KAI');
@@ -60,21 +60,21 @@ test('line: the higher ceiling takes the line, a tie stays with the champion', (
   const [, tie, higher] = play(emptyLine(), [run('KAI', 90), run('TIE', 90), run('MIA', 91)]);
   assert.equal(tie.outcome, 'holds');
   assert.equal(tie.champion.tag, 'KAI');
-  assert.equal(tie.line.defences, 1);
+  assert.equal(tie.line.defenses, 1);
   assert.equal(higher.outcome, 'takes');
   assert.equal(higher.champion.tag, 'MIA');
-  assert.equal(higher.line.defences, 0, 'the new champion starts from zero');
+  assert.equal(higher.line.defenses, 0, 'the new champion starts from zero');
 });
 
-test('line: three defences in a row retire the champion undefeated and open a new line', () => {
+test('line: three defenses in a row retire the champion undefeated and open a new line', () => {
   const results = play(emptyLine(), [run('KAI', 90), run('A', 10), run('B', 20), run('C', 30)]);
   assert.deepEqual(results.map((r) => r.outcome), ['first', 'holds', 'holds', 'retires']);
   const last = results.at(-1);
   assert.equal(last.champion.tag, 'KAI');
   assert.equal(last.won, false);
   assert.deepEqual(last.line, {
-    day: dayKey(NOW), seed: FRESH, champion: null, defences: 0, runs: 0,
-    history: [{ tag: 'KAI', score: 9000, defences: DEFENCES_TO_RETIRE, reason: 'undefeated', ts: NOW }],
+    day: dayKey(NOW), seed: FRESH, champion: null, defenses: 0, runs: 0,
+    history: [{ tag: 'KAI', score: 9000, defenses: DEFENSES_TO_RETIRE, reason: 'undefeated', ts: NOW }],
   });
   assert.equal(opponentFor(last.line, { freshSeed: 1, arena: ARENA }).rival.house, true);
 });
@@ -87,7 +87,7 @@ test('line: a seed is used for ten runs at most', () => {
   assert.equal(last.champion.tag, 'P9');
   assert.equal(last.won, true, 'the last player still beat the champion');
   assert.equal(last.line.seed, FRESH);
-  assert.deepEqual(last.line.history.map((h) => [h.tag, h.reason, h.defences]), [['P9', 'full', 0]]);
+  assert.deepEqual(last.line.history.map((h) => [h.tag, h.reason, h.defenses]), [['P9', 'full', 0]]);
 
   const house = play(emptyLine(), Array.from({ length: MAX_RUNS_PER_SEED }, () => run('LOW', 1)));
   assert.deepEqual(house.map((r) => r.outcome), [...Array(9).fill('house-holds'), 'line-full']);
@@ -145,10 +145,10 @@ test('line: corrupt, old or blocked storage never crashes and is dropped', () =>
     stored({ champion: { ...line.champion, house: true } }), stored({ champion: { ...line.champion, seed: 9 } }), stored({ history: 'none', day: 'x' })]) {
     assert.deepEqual(loadLine(memoryStorage(text), NOW), empty, text.slice(0, 60));
   }
-  const odd = loadLine(memoryStorage(stored({ defences: 99, runs: 'many', history: [null, { tag: 'ok', score: 4, ts: 5, reason: 'full', defences: 1 }, { tag: 'X', reason: 'magic', score: 1, ts: 1 }] })), NOW);
+  const odd = loadLine(memoryStorage(stored({ defenses: 99, runs: 'many', history: [null, { tag: 'ok', score: 4, ts: 5, reason: 'full', defenses: 1 }, { tag: 'X', reason: 'magic', score: 1, ts: 1 }] })), NOW);
   assert.equal(odd.champion.tag, 'KAI');
-  assert.deepEqual([odd.defences, odd.runs], [DEFENCES_TO_RETIRE - 1, 0]);
-  assert.deepEqual(odd.history, [{ tag: 'OK', score: 4, defences: 1, reason: 'full', ts: 5 }]);
+  assert.deepEqual([odd.defenses, odd.runs], [DEFENSES_TO_RETIRE - 1, 0]);
+  assert.deepEqual(odd.history, [{ tag: 'OK', score: 4, defenses: 1, reason: 'full', ts: 5 }]);
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('quota'); } };
   assert.deepEqual(loadLine(blocked, NOW), empty);
   assert.equal(saveLine(blocked, line), false);
@@ -173,8 +173,8 @@ test('line: a run that started on another day or on another line changes nothing
 });
 
 test('line: a history entry with an impossible date is dropped', () => {
-  const at = (ts) => ({ tag: 'KAI', score: 5000, defences: 3, reason: 'undefeated', ts });
-  const text = JSON.stringify({ day: dayKey(NOW), seed: null, champion: null, defences: 0, runs: 0, history: [at(NOW), at(8.64e15), at(1e16), at(1e300)] });
+  const at = (ts) => ({ tag: 'KAI', score: 5000, defenses: 3, reason: 'undefeated', ts });
+  const text = JSON.stringify({ day: dayKey(NOW), seed: null, champion: null, defenses: 0, runs: 0, history: [at(NOW), at(8.64e15), at(1e16), at(1e300)] });
   assert.deepEqual(loadLine(memoryStorage(text), NOW).history.map((h) => h.ts), [NOW]);
 });
 
@@ -184,7 +184,7 @@ test('line: a guest can win the race but never holds the line', () => {
   assert.deepEqual([open.outcome, open.won, open.champion, open.line.champion, open.line.runs, open.line.seed], ['house-holds', true, null, null, 1, SEED]);
   const [{ line }] = play(emptyLine(), [run('KAI', 80)]);
   const won = settleLine(line, run('AAA', 95), FRESH, NOW, guest);
-  assert.deepEqual([won.outcome, won.won, won.line.champion.tag, won.line.defences, won.line.runs], ['holds', true, 'KAI', 0, 2]);
+  assert.deepEqual([won.outcome, won.won, won.line.champion.tag, won.line.defenses, won.line.runs], ['holds', true, 'KAI', 0, 2]);
   const lost = settleLine(line, run('AAA', 10), FRESH, NOW, guest);
-  assert.deepEqual([lost.outcome, lost.won, lost.line.defences], ['holds', false, 1], 'beating a guest is a defence like any other');
+  assert.deepEqual([lost.outcome, lost.won, lost.line.defenses], ['holds', false, 1], 'beating a guest is a defense like any other');
 });

@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  CHALLENGER, REVEAL, SHOUT, SIGNED, SILENCE, createLive, defenceNote, gapText, lineClosed, nextCeiling, placeMarks, receive, revealOf, takenBy, tick, undefeated,
+  CHALLENGER, REVEAL, SHOUT, SIGNED, SILENCE, createLive, defenseNote, gapText, lineClosed, nextCeiling, placeMarks, receive, revealOf, takenBy, tick, undefeated,
 } from '../src/board/state.js';
-import { isLiveMessage, liveMessage, liveOutcome } from '../src/live.js';
-import { houseRival, recordStep, createRecorder, finishRecording } from '../src/rival.js';
-import { createRun, stepRun, inputRun } from '../src/run.js';
+import { createTicker, isLiveMessage, liveMessage, liveOutcome } from '../src/live.js';
+import { houseRival, recordStep, createRecorder, finishRecording, rivalAltitude } from '../src/rival.js';
+import { createRun, stepRun, inputRun, liveCeiling } from '../src/run.js';
 import { createBot } from '../src/bot.js';
 import { settleLine } from '../src/line.js';
 import { mulberry32 } from '../src/rng.js';
+import { createClimb, leadText, updateClimb } from '../src/render/climb.js';
 import { ARENA, DT } from './helpers.mjs';
 
 const DRILL_NAMES = [['react', 'SNAP', 'Reaction'], ['flick', 'FLICK', 'Aim'], ['track', 'TRACK', 'Tracking'], ['aware', 'RADAR', 'Awareness'], ['timing', 'SYNC', 'Timing']];
@@ -36,8 +37,8 @@ function run(live, from, seconds) {
   return events;
 }
 
-const LINE = { day: '2027-01-09', seed: 5, champion: { tag: 'LEO', skills: [70, 60, 80, 50, 40] }, defences: 1, runs: 2, history: [] };
-const OPEN = { day: '2027-01-09', seed: null, champion: null, defences: 0, runs: 0, history: [] };
+const LINE = { day: '2027-01-09', seed: 5, champion: { tag: 'LEO', skills: [70, 60, 80, 50, 40] }, defenses: 1, runs: 2, history: [] };
+const OPEN = { day: '2027-01-09', seed: null, champion: null, defenses: 0, runs: 0, history: [] };
 const outcome = (o = {}) => ({ win: true, margin: 420, tag: null, rivalTag: 'LEO', taken: ['player', 'rival', 'player', 'player', 'tie'], ceiling: 6420, rank: 'Altocumulus', type: 'The Magnet', line: 'race', ...o });
 
 // ---------- which view ----------
@@ -278,29 +279,29 @@ test('board callouts: a finished drill says who takes the skill', () => {
 
 // ---------- the reveal ----------
 
-test('board reveal: a win takes the line and starts with no defences', () => {
+test('board reveal: a win takes the line and starts with no defenses', () => {
   const r = revealOf(outcome({ tag: 'KAI' }), LINE);
   assert.equal(`${r.name} ${r.verb}`, 'KAI TAKES THE LINE');
   assert.equal(r.margin, 'BY 420 m');
-  assert.deepEqual([r.mine, r.theirs, r.defences, r.tone], [3, 1, 0, 'player']);
+  assert.deepEqual([r.mine, r.theirs, r.defenses, r.tone], [3, 1, 0, 'player']);
   assert.equal(revealOf(outcome(), LINE).name, CHALLENGER, 'before the tag is entered');
 });
 
-test('board reveal: a hold shows the defences, a near miss leads with the gap', () => {
+test('board reveal: a hold shows the defenses, a near miss leads with the gap', () => {
   const lost = outcome({ win: false, margin: -1240 });
-  assert.deepEqual(['name', 'verb', 'margin', 'defences', 'tone'].map((k) => revealOf(lost, LINE)[k]), ['LEO', 'HOLDS THE LINE', 'BY 1,240 m', 1, 'rival']);
+  assert.deepEqual(['name', 'verb', 'margin', 'defenses', 'tone'].map((k) => revealOf(lost, LINE)[k]), ['LEO', 'HOLDS THE LINE', 'BY 1,240 m', 1, 'rival']);
   assert.equal(revealOf({ ...lost, margin: -220 }, LINE).margin, 'SO CLOSE: 220 m');
   assert.equal(revealOf({ ...lost, margin: -400 }, LINE).margin, 'BY 400 m');
   assert.equal(revealOf({ ...lost, margin: 0 }, LINE).margin, 'A TIE KEEPS THE LINE');
-  assert.equal(defenceNote('LEO', 1), '2 more wins and LEO retires undefeated');
-  assert.equal(defenceNote('LEO', 2), '1 more win and LEO retires undefeated');
+  assert.equal(defenseNote('LEO', 1), '2 more wins and LEO retires undefeated');
+  assert.equal(defenseNote('LEO', 2), '1 more win and LEO retires undefeated');
 });
 
 test('board reveal: HOUSE BOT wins a race but never holds the line', () => {
   const r = revealOf(outcome({ win: false, margin: -900, rivalTag: 'HOUSE BOT' }), OPEN);
   assert.equal(`${r.name} ${r.verb}`, 'HOUSE BOT WINS THE RACE');
   assert.match(r.note, /The line is still open/);
-  assert.equal(r.defences, null);
+  assert.equal(r.defenses, null);
 });
 
 test('board reveal: only a winner without a tag is still entering one', () => {
@@ -311,17 +312,17 @@ test('board reveal: only a winner without a tag is still entering one', () => {
 
 test('board reveal: the last run of a line promises nobody a defense', () => {
   const won = revealOf(outcome({ line: 'last' }), LINE);
-  assert.deepEqual([won.verb, won.defences], ['TAKES THE LAST RUN', null]);
+  assert.deepEqual([won.verb, won.defenses], ['TAKES THE LAST RUN', null]);
   assert.match(won.note, /new one opens/);
   const held = revealOf(outcome({ line: 'last', win: false, margin: -900 }), LINE);
-  assert.deepEqual([held.verb, held.defences], ['HOLDS TO THE END', null]);
+  assert.deepEqual([held.verb, held.defenses], ['HOLDS TO THE END', null]);
 });
 
 test('board reveal: a champion who retires is news for a few seconds only', () => {
-  const closed = { ...OPEN, history: [{ tag: 'LEO', score: 6000, defences: 3, reason: 'undefeated', ts: 100000 }] };
+  const closed = { ...OPEN, history: [{ tag: 'LEO', score: 6000, defenses: 3, reason: 'undefeated', ts: 100000 }] };
   const lost = outcome({ win: false, margin: -500 });
   assert.equal(revealOf(lost, closed, { now: 101000 }).verb, 'RETIRES UNDEFEATED');
-  assert.deepEqual([revealOf(lost, closed, { now: 101000 }).defences, revealOf(lost, closed, { now: 101000 }).tone], [3, 'legend']);
+  assert.deepEqual([revealOf(lost, closed, { now: 101000 }).defenses, revealOf(lost, closed, { now: 101000 }).tone], [3, 'legend']);
   assert.notEqual(revealOf(lost, closed, { now: 500000 }).verb, 'RETIRES UNDEFEATED');
   assert.notEqual(revealOf(outcome({ win: false, margin: -500, rivalTag: 'ZED' }), closed, { now: 101000 }).verb, 'RETIRES UNDEFEATED');
 });
@@ -367,7 +368,7 @@ test('board reveal: the words follow a real line from the first champion to reti
     const m = liveMessage({ phase: 'result', run: r, rival: held, outcome: liveOutcome({ scores: r.scores, rival: held, tag, line: 'race' }) });
     assert.ok(isLiveMessage(m));
     const shown = revealOf(m.outcome, line, { now });
-    said.push([shown.name, shown.verb, shown.defences]);
+    said.push([shown.name, shown.verb, shown.defenses]);
   }
   assert.deepEqual(said, [['KAI', 'TAKES THE LINE', 0], ['KAI', 'HOLDS THE LINE', 1], ['KAI', 'HOLDS THE LINE', 2], ['KAI', 'RETIRES UNDEFEATED', 3]]);
   assert.deepEqual(undefeated(line).map((h) => h.tag), ['KAI']);
@@ -393,4 +394,56 @@ test('board tower: the names of today keep their order, their distance and stay 
 test('board logic: the state of the board is free of browser APIs', () => {
   const text = readFileSync(new URL('../src/board/state.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.ok(!/\b(document|window|localStorage|navigator|requestAnimationFrame|Date\.now)\b/.test(text));
+});
+
+// ---------- two screens, one race ----------
+
+/** Plays a race at 60 frames a second and shows it on both screens. The board hears from the game as it does in main.js. */
+function twoScreens(seed, skill) {
+  const run = createRun(seed, ARENA);
+  const rival = houseRival(seed, ARENA);
+  const bot = createBot(mulberry32(seed ^ 0x51ed), skill);
+  const climb = createClimb();
+  const live = createLive();
+  const due = createTicker();
+  const seen = [];
+  let sent = 0;
+  let frame = 0;
+  for (; !run.done && frame < 60 * 200; frame += 1) {
+    for (let i = 0; i < 2 && !run.done; i += 1) {
+      if (run.phase === 'drill') for (const e of bot.act(run.drill, DT)) inputRun(run, e);
+      stepRun(run, DT);
+      if (!run.done) updateClimb(climb, { altitude: liveCeiling(run), rivalAltitude: rivalAltitude(rival, run), dt: DT });
+    }
+    if (due(frame * 1000 / 60, run, rival)) {
+      sent += 1;
+      // The height as drawn is passed on purpose: the news must not depend on what the caller smooths.
+      receive(live, JSON.parse(JSON.stringify(liveMessage({ phase: run.phase, run, rival, altitude: climb.altitude }))), frame / 60);
+    }
+    tick(live, frame / 60);
+    if (run.phase === 'drill') seen.push({ game: climb.gap, board: live.me - live.rival });
+  }
+  return { seen, perSecond: sent / (frame / 60) };
+}
+
+test('two screens: the board shows the same gap as the game, and never another leader', () => {
+  for (const [seed, skill] of [[42, 0.5], [7, 0.7], [2026, 0.6], [99, 0.62]]) {
+    const { seen, perSecond } = twoScreens(seed, skill);
+    const off = seen.map((s) => Math.abs(s.game - s.board)).sort((a, b) => a - b);
+    const worst = Math.round(off[off.length - 1]);
+    const usual = Math.round(off[Math.floor(off.length * 0.9)]);
+    const contrary = seen.filter((s) => s.game * s.board < 0 && Math.min(Math.abs(s.game), Math.abs(s.board)) > 15).length;
+    assert.ok(usual <= 10 && worst <= 30 && contrary === 0, `seed ${seed}: nine frames of ten within ${usual} m, at worst ${worst} m, ${contrary} frames with another leader`);
+    assert.ok(perSecond < 13, `the board gets ${perSecond.toFixed(1)} messages a second`);
+  }
+});
+
+test('two screens: the shout over the gap never contradicts the number under it', () => {
+  const o = { rivalTag: 'KAI' };
+  const c = { ...createClimb(), flash: 1, flashLead: 1, gap: 40 };
+  assert.equal(leadText(c, o), 'YOU LEAD!');
+  assert.equal(leadText({ ...c, gap: 2 }, o), 'VS KAI', 'the number says EVEN');
+  assert.equal(leadText({ ...c, gap: -10 }, o), 'VS KAI', 'the number says -10 m');
+  assert.equal(leadText({ ...c, flashLead: -1, gap: -30 }, o), 'KAI LEADS');
+  assert.equal(leadText({ ...c, flashLead: -1, gap: 12 }, o), 'VS KAI');
 });

@@ -9,7 +9,7 @@ import { createBot } from './bot.js';
 import { METERS_PER_POINT, archetypeFor, ceilingOf, coachNote, formatMeters, rankFor, ranksCrossed } from './scoring.js';
 import { compareRun, createRecorder, dailyRival, fairSeed, finishRecording, houseRival, parseVs, recordStep, rivalAltitude, rivalFromScores } from './rival.js';
 import { loadLine, opponentFor, saveLine, settleLine } from './line.js';
-import { liveMessage, liveOutcome } from './live.js';
+import { createTicker, liveMessage, liveOutcome } from './live.js';
 import {
   MAX_ENTRIES, DEFAULT_TAG, addEntry, claimCode, entriesForDay, dailyForDay, rankOf, makeId,
   loadEntries, saveEntries, loadSettings, saveSettings, sanitizeTag, dayKey,
@@ -41,7 +41,6 @@ const FINAL_CLIMB = 1.1; // seconds both gliders take to their final heights on 
 const COUNT_FROM = 2.1; // the 3-2-1 of the intro card fills its last seconds
 const FINAL = 3; // the last seconds of a timed drill
 const QUIT_HOLD = 0.9; // seconds the quit button must be held
-const LIVE_EVERY = 100; // milliseconds between messages to the board
 const RESULT_EVERY = 1000; // the same while the result is on the screen, so the board knows somebody is still there
 
 const params = new URLSearchParams(location.search);
@@ -109,7 +108,7 @@ const game = {
   modeAt: 0, // game.time when the mode began
   time: 0,
   run: null,
-  race: null, // { kind, seed, daily, arena, rival, defences, line } of the run being played; line: how the line stood at the start
+  race: null, // { kind, seed, daily, arena, rival, defenses, line } of the run being played; line: how the line stood at the start
   rec: null, // the climb as it is recorded for the next player
   demo: false,
   bot: null,
@@ -217,18 +216,18 @@ function nextRace(demo = false) {
   const now = Date.now();
   if (demo) {
     const seed = randomSeed();
-    return { kind: 'demo', seed, daily: null, rival: houseRival(seed, arena), defences: 0 };
+    return { kind: 'demo', seed, daily: null, rival: houseRival(seed, arena), defenses: 0 };
   }
   const { seed, daily } = chooseSeed({
     demo, urlSeed: opts.seed, bot: opts.bot && !opts.line, daily: settings.daily,
     day: dayKey(now), // fixed for the whole run, even across midnight
     random: game.freshSeed,
   });
-  if (opts.seed) return { kind: opts.vs ? 'link' : 'seed', seed, daily, rival: opts.vs ? rivalFromScores({ ...opts.vs, seed, arena }) : houseRival(seed, arena), defences: 0 };
-  if (daily) return { kind: 'daily', seed, daily, rival: dailyRival(entries, daily, { seed, arena }) || houseRival(seed, arena), defences: 0 };
-  if (opts.bot && !opts.line) return { kind: 'free', seed, daily, rival: houseRival(seed, arena), defences: 0 };
+  if (opts.seed) return { kind: opts.vs ? 'link' : 'seed', seed, daily, rival: opts.vs ? rivalFromScores({ ...opts.vs, seed, arena }) : houseRival(seed, arena), defenses: 0 };
+  if (daily) return { kind: 'daily', seed, daily, rival: dailyRival(entries, daily, { seed, arena }) || houseRival(seed, arena), defenses: 0 };
+  if (opts.bot && !opts.line) return { kind: 'free', seed, daily, rival: houseRival(seed, arena), defenses: 0 };
   const line = loadLine(store, now);
-  return { kind: 'line', daily, ...opponentFor(line, { freshSeed: seed, arena }), defences: line.defences, line: { day: line.day, seed: line.seed } };
+  return { kind: 'line', daily, ...opponentFor(line, { freshSeed: seed, arena }), defenses: line.defenses, line: { day: line.day, seed: line.seed } };
 }
 
 /** The champion's own play area when it fits this window well, so the drills are the same to the last dot. */
@@ -243,6 +242,7 @@ function arenaFor(rival) {
 
 let onAir = false;
 let sentAt = 0;
+const raceNews = createTicker();
 let shouts = 0;
 
 /** Sends what the board needs. The board shows the race while messages keep coming. */
@@ -250,7 +250,7 @@ function broadcast(phase, outcome = null) {
   if (!channel || (phase === 'end' && !onAir)) return;
   onAir = phase !== 'end';
   if (!onAir) channel.postMessage(liveMessage({ phase }));
-  else channel.postMessage(liveMessage({ phase, run: game.run, rival: game.race.rival, altitude: climb.altitude, streak: streakOf(game.run.drill), call: game.call, outcome }));
+  else channel.postMessage(liveMessage({ phase, run: game.run, rival: game.race.rival, streak: streakOf(game.run.drill), call: game.call, outcome }));
 }
 
 function shout(text, tone) {
@@ -306,8 +306,8 @@ function renderTitle() {
   put('hold-meters', words.meters);
   put('hold-plain', words.plain);
   put('hold-note', words.note);
-  show('hold-pips', words.defences !== null);
-  byId('hold-pips').innerHTML = pipsHTML(words.defences || 0);
+  show('hold-pips', words.defenses !== null);
+  byId('hold-pips').innerHTML = pipsHTML(words.defenses || 0);
   put('demo-banner', `DEMO · press anything to race ${words.name}`);
 
   const list = daily ? todayDaily() : today();
@@ -380,7 +380,7 @@ function showIntro() {
   sfx('whoosh');
 }
 
-/** The score card after a drill: both scores and who takes the skill. */
+/** The scorecard after a drill: both scores and who takes the skill. */
 function showOutro(score) {
   const { run, race } = game;
   const theirs = race.rival.skills[run.index];
@@ -438,6 +438,8 @@ function startRun({ demo = false, rematch = false } = {}) {
 
 /**
  * Books the finished run in the line and stores it.
+ * @param {string} tag
+ * @param {number} now milliseconds
  * @param {{guest?: boolean, preview?: boolean}} [opt] guest: the run may win a race but never take the line;
  *   preview: only say what would happen
  */
@@ -669,7 +671,10 @@ const tag = createTagEntry(byId('tag-entry'), () => sfx('ui'));
 
 // ---------- run events -> sound, effects, cards ----------
 
-/** @param {number} gain meters this input earned or cost */
+/**
+ * @param {Array<Object>} events from stepRun or inputRun
+ * @param {number} [gain] meters this input earned or cost
+ */
 function onEvents(events, gain = 0) {
   const drill = game.run && game.run.drill;
   const { arena } = game;
@@ -1043,7 +1048,7 @@ const staff = createStaff({
     const now = Date.now();
     const line = loadLine(store, now);
     const history = { new: line.history, today: line.history.filter((h) => dayKey(h.ts) !== dayKey(now)), all: [] }[what];
-    saveLine(store, { ...line, seed: null, champion: null, defences: 0, runs: 0, history });
+    saveLine(store, { ...line, seed: null, champion: null, defenses: 0, runs: 0, history });
     game.freshSeed = newSeed();
     tell('scores');
     if (game.mode === 'title') renderTitle();
@@ -1174,15 +1179,15 @@ function renderRun() {
   drawCeilingBreak(ctx, w, h, climb, game.time, calm, !covered);
   drawClimb(ctx, w, h, climb, { rect, rivalTag: race.rival.tag, house: race.rival.house, compact, time: game.time });
   const newsY = w < h ? rect.y + rect.h + h * 0.034 : h * 0.084; // between the bar at the top and the counter of the drill
-  if (!covered) drawPassPlate(ctx, w, h, climb, race.rival.tag, newsY, calm);
+  // In SNAP the mast of the lamp runs through that place, so the plate goes on top of it.
+  const plateOnTop = covered || (run.phase === 'drill' && run.drill.id === 'react');
+  if (!plateOnTop) drawPassPlate(ctx, w, h, climb, race.rival.tag, newsY, calm);
   if (run.phase === 'drill') {
     drawDrill(ctx, run.drill, view, game.time, fx, { reduced: calm, hang: w < h ? rect.y + rect.h : undefined, quiet: ceilingNews(climb) });
     drawFx(ctx, fx, view);
     if (game.bot || game.pointer.source === 'key') drawCursor(ctx, view, game.pointer.x, game.pointer.y, game.bot ? COLOR.amber : COLOR.paper);
-    if (covered) {
-      drawCeilingPlate(ctx, w, h, climb, newsY, calm);
-      drawPassPlate(ctx, w, h, climb, race.rival.tag, newsY, calm);
-    }
+    if (covered) drawCeilingPlate(ctx, w, h, climb, newsY, calm);
+    if (plateOnTop) drawPassPlate(ctx, w, h, climb, race.rival.tag, newsY, calm);
   }
   byId('hud-bar-fill').style.transform = `scaleX(${Math.round(drillProgress(run) * 1000) / 1000})`;
   byId('hud-bar').classList.toggle('final', run.phase === 'drill' && timeLeft(run.drill) <= FINAL);
@@ -1197,7 +1202,7 @@ function render() {
   drawSky(ctx, w, h, game.altitude, game.time, sky, {
     ladder: racing,
     hud: game.hudHeight,
-    // A wide tower names the ceilings itself. Elsewhere the scope or the dial would cut the names off.
+    // A wide tower names the ceilings itself. Elsewhere, the scope or the dial would cut the names off.
     rankNames: racing && game.layout.compact && (!drill || !(drill.id === 'aware' || (drill.id === 'timing' && w < h))),
     speed: racing ? clamp((climb.vel - 40) / 480) * 0.9 : 0,
     calmRect: drill ? { x: view.ox, y: view.oy, w: arena.w * view.s, h: arena.h * view.s } : null,
@@ -1223,9 +1228,8 @@ function frame(ts) {
   audio.setIntensity(intensity());
   audio.update();
   render();
-  if (game.mode === 'run' && ts - sentAt >= LIVE_EVERY) {
-    sentAt = ts;
-    broadcast(game.run.phase);
+  if (game.mode === 'run') {
+    if (raceNews(ts, game.run, game.race.rival)) broadcast(game.run.phase);
   } else if (game.mode === 'result' && ts - sentAt >= RESULT_EVERY) {
     sentAt = ts;
     broadcast('result', game.outcome);
@@ -1301,7 +1305,7 @@ window.skillCeiling = {
       stage: res ? res.stage : null,
       canSave: canSave(),
       saved: res ? res.saved : false,
-      line: { seed: line.seed, champion: line.champion ? line.champion.tag : null, defences: line.defences, runs: line.runs, retired: line.history.map((x) => `${x.tag}:${x.reason}`) },
+      line: { seed: line.seed, champion: line.champion ? line.champion.tag : null, defenses: line.defenses, runs: line.runs, retired: line.history.map((x) => `${x.tag}:${x.reason}`) },
       altitude: Math.round(running() ? climb.altitude : game.altitude),
       liveCeiling: run ? liveCeiling(run) : null,
       entries: entries.length,

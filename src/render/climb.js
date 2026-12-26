@@ -43,6 +43,8 @@ export function resetClimb(c) {
 
 /**
  * Moves the race on by dt seconds.
+ * @param {Object} c from createClimb()
+ * @param {{altitude: number, rivalAltitude?: (number|null), dt: number, reduced?: boolean}} now the true heights of this moment, in meters
  * @returns {('overtake'|'overtaken'|null)} set in the step where a change of the lead is called out
  */
 export function updateClimb(c, { altitude, rivalAltitude = null, dt, reduced = false }) {
@@ -131,7 +133,8 @@ const GLASS = ['#ffffff', '#c9dcff', '#8fb4ff', '#eaf2ff'];
  * @param {number} h
  * @param {object} c from createClimb()
  * @param {number} time
- * @param {boolean} reduced only a flash of the line and the name
+ * @param {boolean} [reduced] only a flash of the line and the name
+ * @param {boolean} [named] write the name of the rank into the break
  */
 export function drawCeilingBreak(ctx, w, h, c, time, reduced = c.reduced, named = true) {
   if (!c.breaks.length) return;
@@ -230,8 +233,8 @@ export function drawCeilingPlate(ctx, w, h, c, y, reduced = c.reduced) {
 
 /**
  * The news that the lead has changed. It stands right under the bar at the
- * top, away from everything a player aims at. Draw it before the drill.
- * @param {string} name the rival's tag
+ * top, away from everything a player aims at. Draw it before the drill, except
+ * where the drill itself draws something in that place. name is the rival's tag.
  */
 export function drawPassPlate(ctx, w, h, c, name, y, reduced = c.reduced) {
   if (!c.pass || ceilingNews(c)) return;
@@ -360,10 +363,12 @@ function panel(ctx, r, c) {
   ctx.stroke();
 }
 
+const EVEN = 5; // meters; a smaller gap is shown as EVEN
+
 // The gap, with an arrow that says the same thing as the color.
 function drawGap(ctx, c, x, y, px, align) {
   const ahead = c.gap >= 0;
-  const even = Math.abs(c.gap) < 5;
+  const even = Math.abs(c.gap) < EVEN;
   const color = even ? COLOR.paper : ahead ? COLOR.mint : COLOR.coral;
   const text = even ? 'EVEN' : signed(c.gap);
   ctx.save();
@@ -387,8 +392,9 @@ function drawGap(ctx, c, x, y, px, align) {
 const PLAYER = { light: COLOR.amberLight, main: COLOR.amber, dark: COLOR.amberDeep };
 const RIVAL = { light: '#ffffff', main: '#dfe7ff', dark: '#97a7de' };
 
-function leadText(c, o) {
-  if (c.flash > 0) return c.flashLead > 0 ? 'YOU LEAD!' : `${rivalName(o)} LEADS`;
+/** The shout after a pass. In a close race the lead can be gone again while it stands; then it gives way to the number. */
+export function leadText(c, o) {
+  if (c.flash > 0 && c.gap * c.flashLead >= EVEN) return c.flashLead > 0 ? 'YOU LEAD!' : `${rivalName(o)} LEADS`;
   return `VS ${rivalName(o)}`;
 }
 
@@ -792,6 +798,3 @@ export function drawDuelClimb(ctx, w, h, { mine, theirs, at, house = false, time
   }
   ctx.restore();
 }
-
-/** Glider and colors for other screens that show the race. */
-export const RACERS = Object.freeze({ player: Object.freeze(PLAYER), rival: Object.freeze(RIVAL) });

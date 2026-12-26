@@ -385,7 +385,7 @@ const storedLine = (tab) => tab.eval(`JSON.parse(localStorage.getItem('${LINE_KE
 const tagValue = (tab) => tab.eval("[...document.querySelectorAll('#tag-entry .letter')].map((el) => el.textContent.trim()).join('')");
 
 /** Puts a line into the page's storage. With a fixed seed the scripted runs always end the same way. */
-const setLine = (tab, seed, champion = null, defences = 0) => tab.eval(`localStorage.setItem('${LINE_KEY}', ${JSON.stringify(JSON.stringify({ day: dayKey(Date.now()), seed, champion, defences, runs: 0, history: [] }))})`);
+const setLine = (tab, seed, champion = null, defenses = 0) => tab.eval(`localStorage.setItem('${LINE_KEY}', ${JSON.stringify(JSON.stringify({ day: dayKey(Date.now()), seed, champion, defenses, runs: 0, history: [] }))})`);
 
 /** Waits out the short time in which a new screen ignores presses, then starts the run. */
 async function startWithSpace(tab) {
@@ -502,13 +502,13 @@ async function partPlay({ open, check, base }) {
   await sleep(500);
   const after = { beat: await game.text('#hold-beat'), rows: await game.eval("document.querySelectorAll('#title-board li').length") };
   check('Escape leaves the run without counting it, and the title says to beat the champion', () => {
-    assert.deepEqual([s.line.champion, s.line.runs, s.line.defences], ['ACE', 1, 0]);
+    assert.deepEqual([s.line.champion, s.line.runs, s.line.defenses], ['ACE', 1, 0]);
     assert.deepEqual(after, { beat: 'BEAT ACE', rows: 1 });
   });
   await game.shot('14-title-champion-1080p.png');
 }
 
-/** Winner stays on: takeovers, defences, a near miss, a retirement and a walk-off, with the board beside the game. */
+/** Winner stays on: takeovers, defenses, a near miss, a retirement and a walk-off, with the board beside the game. */
 async function partLine({ open, check, base }) {
   const SEED = 20261;
   const board = await open('board', 1920, 1080);
@@ -529,7 +529,7 @@ async function partLine({ open, check, base }) {
   s = await saveAs(game, 'KAI');
   check('beating HOUSE BOT takes the line, once the player has saved a tag', () => {
     assert.equal(beforeSave.champion, null);
-    assert.deepEqual([s.line.champion, s.line.defences, s.line.runs, s.line.seed], ['KAI', 0, 1, SEED]);
+    assert.deepEqual([s.line.champion, s.line.defenses, s.line.runs, s.line.seed], ['KAI', 0, 1, SEED]);
   });
 
   // A second player beats the first, while the board shows the race.
@@ -564,14 +564,14 @@ async function partLine({ open, check, base }) {
 
   // Three challengers in a row lose. The second one is a rematch.
   s = await play(0.4);
-  const one = { defences: s.line.defences, headline: await game.text('#verdict-title'), tag: await tagValue(game) };
+  const one = { defenses: s.line.defenses, headline: await game.text('#verdict-title'), tag: await tagValue(game) };
   await sleep(200);
   await saveAs(game, 'ONE');
   await sleep(700);
   await game.letter('R');
   await waitMode(game, 'run');
   s = await waitMode(game, 'result', 40000);
-  const two = { defences: s.line.defences, tag: await tagValue(game) };
+  const two = { defenses: s.line.defenses, tag: await tagValue(game) };
   await game.until((v) => v.canSave, 'the result');
   await game.enter();
   await game.until((v) => v.saved, 'the rematch to be saved');
@@ -580,7 +580,7 @@ async function partLine({ open, check, base }) {
   await waitMode(game, 'run');
   s = await waitMode(game, 'result', 40000);
   const three = { line: s.line, headline: await game.text('#verdict-title'), tag: await tagValue(game) };
-  check('a loss counts as a win for the champion at once', () => { assert.equal(one.headline, 'MIA HOLDS THE LINE'); assert.deepEqual([one.defences, two.defences], [1, 2]); });
+  check('a loss counts as a win for the champion at once', () => { assert.equal(one.headline, 'MIA HOLDS THE LINE'); assert.deepEqual([one.defenses, two.defenses], [1, 2]); });
   check('only a rematch keeps the tag of the player', () => { assert.deepEqual([one.tag, two.tag, three.tag], ['BOT', 'ONE', 'BOT']); });
   check('after three wins in a row the champion retires undefeated and a new line opens', () => {
     assert.equal(three.headline, 'MIA RETIRES UNDEFEATED');
