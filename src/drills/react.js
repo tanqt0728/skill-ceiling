@@ -105,14 +105,15 @@ export function input(s, e) {
   return ev;
 }
 
+/** The score so far, 0 to 100, not rounded. */
+export const running = (s) => s.results.reduce((sum, r) => sum + r.points, 0) / s.cfg.trials;
+
 export function score(s) {
-  const { trials } = s.cfg;
-  const total = s.results.reduce((sum, r) => sum + r.points, 0);
   const hits = s.results.filter((r) => r.outcome === 'hit');
   const avgMs = hits.length ? Math.round((hits.reduce((a, r) => a + r.rt, 0) / hits.length) * 1000) : null;
   const bestMs = hits.length ? Math.round(Math.min(...hits.map((r) => r.rt)) * 1000) : null;
   return {
-    score: Math.round(total / trials),
+    score: Math.round(running(s)),
     stats: { avgMs, bestMs, hits: hits.length, falseStarts: s.results.filter((r) => r.outcome === 'early' || r.outcome === 'fake').length },
   };
 }

@@ -17,7 +17,7 @@ export const TIMING_CFG = Object.freeze({
   hitBase: 0.6, // points for any hit; the rest is for precision
   missCost: 0.3,
   minGap: 1.3, // the next window is at least this far ahead, radians
-  full: 14, // points for full marks
+  full: 16, // points for full marks
 });
 
 export function create(rng, arena, cfg = TIMING_CFG) {
@@ -71,9 +71,12 @@ export function input(s, e) {
   return ev;
 }
 
+/** The score so far, 0 to 100, not rounded. A miss takes a little back. */
+export const running = (s) => 100 * clamp(s.points / s.cfg.full);
+
 export function score(s) {
   return {
-    score: Math.round(100 * clamp(s.points / s.cfg.full)),
+    score: Math.round(running(s)),
     stats: { hits: s.hits, misses: s.misses, perfects: s.perfects, bestStreak: s.bestStreak },
   };
 }

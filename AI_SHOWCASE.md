@@ -8,7 +8,7 @@ tool are named as such, and so are the things that did not work.
 
 - **The game's first version was not written in a JetBrains tool.** An AI coding agent (Claude, through Claude
   Code in a terminal) wrote it from the owner's brief. That version is commit `e1542ba`.
-- **Everything after that went through WebStorm 2026.3.1 and JetBrains Air.** WebStorm's inspections, refactorings,
+- **Everything after that, up to commit `4c8cc00`, went through WebStorm 2026.3.1 and JetBrains Air.** WebStorm's inspections, refactorings,
   debugger, run configurations and commit window were used on the real project, and a Claude Code session started
   from **Air inside WebStorm** planned and implemented the game's biggest feature since the first version.
 - **Air's plan-mode session found a real bug that 88 passing tests had missed:** the same seed did not give two
@@ -24,7 +24,7 @@ tool are named as such, and so are the things that did not work.
 |---|---|
 | David Tan, the entrant | The brief (category, booth constraints, originality rules, "claim nothing unverified"). Played the game. Chose the daily challenge as the next feature. Authorised the agent to operate the IDE. Answered Claude Code's trust prompt and approved the Air session's plan himself. Decided which of the listed bugs to fix. |
 | Claude Code in a terminal ("the driving agent") | Wrote the first version (`e1542ba`). After that: operated WebStorm, wrote the briefs for the Air session, reviewed and re-tested what the Air session produced, typed the small fixes after the first inspection, wrote this file. |
-| WebStorm 2026.3.1 | Inspections, Rename refactorings with preview, run configurations, the JavaScript debugger, the commit window. Every commit after `e1542ba` was made from its commit window. |
+| WebStorm 2026.3.1 | Inspections, Rename refactorings with preview, run configurations, the JavaScript debugger, the commit window. Every commit after `e1542ba` up to `4c8cc00` was made from its commit window. |
 | JetBrains Air (bundled Agents plugin in WebStorm) | Hosted the Claude Code session (Claude Opus) that planned the daily challenge, found the seed bug, implemented both and later fixed the score cap. |
 | Junie | **Not used.** Installing it needs the JetBrains AI terms, which the entrant had not accepted. |
 
@@ -136,9 +136,11 @@ earlier days now make room first, and the run just saved always keeps its place.
 
 ## How to check any of this
 
-- `git log`: `e1542ba` is the version from before any JetBrains tool. Every later commit came from WebStorm's
-  commit window.
+- `git log`: `e1542ba` is the version from before any JetBrains tool. Every commit
+  after it up to `4c8cc00` came from WebStorm's commit window. Version 2, which came later, was written by an AI
+  coding agent in a terminal, not in WebStorm (see the README); this file does not cover it.
 - `.idea/`: written by the IDE, not by hand. `runConfigurations/` holds the three configurations named above.
 - `docs/jetbrains/`: inspection summaries from WebStorm's XML export, the Air session's briefs, plan and reports
   as they were, and screenshots of the real IDE window.
-- `npm test` and `npm run smoke` reproduce the numbers quoted here.
+- The numbers quoted here (102 tests, 37 end-to-end checks) belong to commit `4c8cc00`. To reproduce them, run
+  `git checkout 4c8cc00`, then `npm test` and `npm run smoke`. Version 2 has more of both.

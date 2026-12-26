@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Skill Ceiling: scouting card</title>
+  <meta name="description" content="A take-home scouting card. Everything on it is in the link itself; nothing is uploaded.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a0f2a">
+  <!-- The page may load its own files and nothing else, and it may send nothing anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="card.css">
+</head>
+<body>
+  <main id="card-page" class="page hidden">
+    <figure class="frame">
+      <img id="card-image" class="card-image" alt="" width="1080" height="1620">
+    </figure>
+    <div class="side">
+      <p class="intro"><b id="card-title"></b><span id="card-sub"></span></p>
+      <button id="btn-image" class="btn btn-amber" type="button">SAVE IMAGE</button>
+      <a id="link-beat" class="btn btn-mint" href="index.html">BEAT MY CLIMB<small>Race these five scores</small></a>
+      <button id="btn-copy" class="btn btn-plain" type="button">Copy the link to this card</button>
+      <p id="card-status" class="status" role="status"></p>
+      <p class="note"><b>Nothing is uploaded.</b> The card is drawn on this device from the link itself. No account, no server, no tracking.</p>
+    </div>
+  </main>
+
+  <main id="card-broken" class="page broken hidden">
+    <div class="side">
+      <h1>This card link does not work</h1>
+      <p class="note">Part of it may have been cut off. Open the full link again, or make a card of your own: five drills, ninety seconds.</p>
+      <a class="btn btn-amber" href="index.html">PLAY SKILL CEILING</a>
+    </div>
+  </main>
+
+  <noscript><p class="note">The card is drawn on your device, so it needs JavaScript.</p></noscript>
+  <script type="module" src="src/card.js"></script>
+</body>
+</html>

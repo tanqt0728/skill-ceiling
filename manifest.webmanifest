@@ -1,7 +1,7 @@
 {
   "name": "Skill Ceiling",
   "short_name": "Skill Ceiling",
-  "description": "Five drills, ninety seconds: reaction, aim, tracking, awareness and timing. Find your ceiling.",
+  "description": "Beat the player before you. Five drills, ninety seconds, one sky.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

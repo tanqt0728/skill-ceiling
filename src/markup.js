@@ -1,6 +1,8 @@
 // Small pure helpers that build HTML strings for the score lists.
 
-import { formatMeters } from './scoring.js';
+import { SKILLS, formatMeters } from './scoring.js';
+import { DEFENCES_TO_RETIRE } from './line.js';
+import { DRILL_ICONS } from './icons.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -74,3 +76,27 @@ export function placeText(pos, total, where = 'today') {
   const suffix = mod100 >= 11 && mod100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[pos % 10] || 'th';
   return `${pos}${suffix} of ${total} ${where}`;
 }
+
+/**
+ * The duel skill by skill: both scores, and a class that says who took it.
+ * @param {Array<number>} mine
+ * @param {Array<number>} theirs
+ * @param {Array<('player'|'rival'|'tie')>} taken from compareRun
+ */
+export function duelHTML(mine, theirs, taken) {
+  return SKILLS.map((skill, i) =>
+    `<li class="${taken[i]}">${DRILL_ICONS[skill.id]}<span>${skill.label.toUpperCase()}</span>` +
+    `<b>${mine[i]}</b><i>${theirs[i]}</i></li>`).join('');
+}
+
+/** Numbered lines for the title screen. */
+export const rulesHTML = (lines) => lines.map((line, i) => `<li><b>${i + 1}</b><span>${esc(line)}</span></li>`).join('');
+
+/** One small mark per drill for the score card: who took it, or still open. */
+export const tallyHTML = (taken) => SKILLS.map((_, i) => `<span class="${taken[i] || 'open'}"></span>`).join('');
+
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l6 6L20 6"/></svg>';
+
+/** The champion's wins as check marks, one box per win that is needed to retire. */
+export const pipsHTML = (defences) =>
+  Array.from({ length: DEFENCES_TO_RETIRE }, (_, i) => `<span class="pip${i < defences ? ' on' : ''}">${CHECK}</span>`).join('');

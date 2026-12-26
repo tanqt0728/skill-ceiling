@@ -7,45 +7,94 @@
   <meta name="theme-color" content="#0a0f2a">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="board.css">
 </head>
-<body class="board-page">
+<body class="board-page view-table">
   <canvas id="stage" aria-hidden="true"></canvas>
-  <div class="board-wrap">
+
+  <!-- Nobody plays: who to beat, and the score list as soon as there is one -->
+  <div id="table" class="board-wrap">
     <header class="board-head">
       <div class="board-title">
         <span id="logo-mark" class="logo-mark" aria-hidden="true"></span>
-        <div>
-          <p id="booth-name" class="booth-name hidden"></p>
-          <h1>SKILL CEILING</h1>
-        </div>
+        <h1>SKILL CEILING</h1>
       </div>
-      <div class="board-mode">
-        <b id="board-mode">TODAY</b>
-        <span id="board-count">0 runs</span>
-      </div>
+      <p id="booth-name" class="booth-name hidden"></p>
     </header>
 
     <div class="board-body">
-      <ol id="board-list" class="big-list" aria-live="polite"></ol>
-      <aside class="board-side">
-        <section class="panel">
-          <p class="eyebrow">LATEST CLIMB</p>
-          <p id="latest-tag" class="latest-tag">---</p>
-          <p id="latest-score" class="latest-score">0 m</p>
-          <p id="latest-kind" class="latest-kind">Waiting for the first run</p>
-        </section>
-        <section class="panel">
-          <p class="eyebrow" id="radar-title">TOP PLAYER'S SKILLS</p>
+      <section class="hero holder">
+        <p id="holder-title" class="hold-label">THE LINE IS OPEN</p>
+        <h2 id="holder-beat" class="hold-beat"><span class="beat">BEAT </span><b id="holder-tag">HOUSE BOT</b></h2>
+        <p id="holder-score" class="hold-meters"></p>
+        <p id="holder-plain" class="hold-plain"></p>
+        <p class="hold-row"><span id="holder-pips" class="pips"></span><span id="holder-note" class="hold-note"></span></p>
+        <p id="latest" class="latest hidden"><b>LATEST CLIMB</b> <span id="latest-tag" class="latest-tag"></span> <span id="latest-score" class="latest-score"></span> <span id="latest-kind" class="latest-kind"></span></p>
+      </section>
+
+      <aside id="board-side" class="panel board-side">
+        <div class="board-mode"><b id="board-mode">TODAY</b><span id="board-count">0 runs</span></div>
+        <ol id="board-list" class="big-list" aria-live="polite"></ol>
+        <ol id="board-rules" class="title-rules hidden"></ol>
+        <section id="board-chart" class="chart hidden">
+          <p id="radar-title" class="eyebrow"></p>
           <div id="board-radar"></div>
         </section>
       </aside>
     </div>
 
     <footer class="board-foot">
-      <span>Five drills. Ninety seconds. How high can you climb?</span>
+      <p id="board-legends" class="legends"></p>
       <span id="board-clock"></span>
     </footer>
   </div>
+
+  <!-- Somebody plays: the race. The tower itself is drawn on the canvas. -->
+  <section id="live" class="live" aria-hidden="true">
+    <div class="live-panel">
+      <div class="live-top"><span class="live-badge">LIVE</span><span id="live-booth" class="live-booth"></span></div>
+      <div class="live-drill">
+        <span id="live-icon" class="live-icon"></span>
+        <div>
+          <p id="live-step" class="live-step"></p>
+          <p id="live-name" class="live-name"></p>
+        </div>
+      </div>
+      <div class="live-bar"><div id="live-bar-fill"></div></div>
+      <div id="live-gap" class="live-gap">
+        <p id="gap-label" class="gap-label"></p>
+        <p id="gap-value" class="gap-value"></p>
+      </div>
+      <p id="live-next" class="live-next"></p>
+      <div id="live-duel" class="live-duel">
+        <p id="duel-title" class="duel-title"></p>
+        <ol id="duel-list" class="duel-list"></ol>
+      </div>
+    </div>
+    <div id="live-tower" class="live-tower"></div>
+    <div id="live-shout" class="live-shout hidden"><b id="shout-text"></b><span id="shout-sub"></span></div>
+  </section>
+
+  <!-- The run is over: who holds the line -->
+  <section id="reveal" class="reveal" aria-live="polite">
+    <p id="reveal-entering" class="reveal-entering">ENTERING TAG</p>
+    <p id="reveal-name" class="reveal-name"></p>
+    <p id="reveal-verb" class="reveal-verb"></p>
+    <p id="reveal-margin" class="reveal-margin"></p>
+    <div class="reveal-row">
+      <div id="reveal-skills-box" class="reveal-skills-box">
+        <p id="reveal-count" class="reveal-title"></p>
+        <ol id="reveal-skills" class="reveal-skills"></ol>
+      </div>
+      <div id="reveal-defences" class="reveal-defences">
+        <p class="reveal-title">DEFENSES</p>
+        <div id="reveal-pips" class="pips"></div>
+      </div>
+    </div>
+    <p id="reveal-note" class="reveal-note"></p>
+    <p id="reveal-climb" class="reveal-climb"></p>
+  </section>
+
   <script type="module" src="src/board.js"></script>
 </body>
 </html>

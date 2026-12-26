@@ -4,6 +4,9 @@ smoke-shots/
 Thumbs.db
 *.log
 
+# Working notes with paths of one computer
+V2-SPEC.md
+
 # JetBrains IDE: personal state stays out, shared project settings are committed
 .idea/workspace.xml
 .idea/shelf/

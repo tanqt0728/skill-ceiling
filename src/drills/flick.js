@@ -14,7 +14,7 @@ export const FLICK_CFG = Object.freeze({
   minJump: 0.38, // minimum distance between consecutive targets
   margin: 0.06,
   missCost: 0.5, // a miss cancels half a hit
-  full: 28, // net hits for full marks
+  full: 34, // net hits for full marks: about 0.38 s per target
 });
 
 function spawn(s) {
@@ -80,11 +80,13 @@ export function input(s, e) {
   return ev;
 }
 
+/** The score so far, 0 to 100, not rounded. A miss takes a little back. */
+export const running = (s) => 100 * clamp((s.hits - s.cfg.missCost * s.misses) / s.cfg.full);
+
 export function score(s) {
-  const net = Math.max(0, s.hits - s.cfg.missCost * s.misses);
   const shots = s.hits + s.misses;
   return {
-    score: Math.round(100 * clamp(net / s.cfg.full)),
+    score: Math.round(running(s)),
     stats: { hits: s.hits, misses: s.misses, expired: s.expired, bestStreak: s.bestStreak, accuracy: shots ? Math.round((100 * s.hits) / shots) : 0 },
   };
 }

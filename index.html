@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <title>Skill Ceiling: the 90-second pro tryout</title>
-  <meta name="description" content="Five quick drills measure reaction, aim, tracking, awareness and timing. Find your ceiling in 90 seconds.">
+  <title>Skill Ceiling: beat the player before you</title>
+  <meta name="description" content="Beat the player before you. Five drills, ninety seconds, one sky: a live race that measures reaction, aim, tracking, awareness and timing.">
   <meta name="theme-color" content="#0a0f2a">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,50 +13,60 @@
 <body class="mode-title">
   <canvas id="stage" aria-label="Game area"></canvas>
 
-  <!-- Heads-up display, visible during a run -->
-  <header id="hud" class="hud hidden" aria-live="off">
+  <!-- Heads-up display, visible during a run. "away" keeps its size, so the play area can be measured any time. -->
+  <header id="hud" class="hud away" aria-live="off">
+    <button id="btn-quit" class="quit" type="button" tabindex="-1" aria-label="Hold to quit this run">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="quit-track" cx="22" cy="22" r="18"/><circle class="quit-ring" cx="22" cy="22" r="18" pathLength="100"/><path d="M16 16l12 12M28 16L16 28"/></svg>
+      <span class="quit-label">HOLD TO QUIT</span>
+    </button>
     <div class="hud-left">
       <span id="hud-step" class="hud-step">1 / 5</span>
       <span id="hud-name" class="hud-name">SNAP</span>
     </div>
-    <div class="hud-bar" aria-hidden="true"><div id="hud-bar-fill"></div></div>
+    <div id="hud-bar" class="hud-bar" aria-hidden="true"><div id="hud-bar-fill"></div></div>
     <div class="hud-right">
-      <span class="hud-label">ALTITUDE</span>
       <span id="hud-alt" class="hud-alt">0 m</span>
     </div>
   </header>
 
-  <div id="demo-banner" class="demo-banner hidden">DEMO &middot; tap or press any key to play</div>
+  <div id="demo-banner" class="demo-banner hidden"></div>
 
-  <!-- Title screen -->
+  <!-- Title screen: who holds the line -->
   <main id="screen-title" class="screen">
     <div class="title-grid">
       <section class="hero">
-        <p id="booth-name" class="booth-name hidden"></p>
-        <div class="logo">
+        <div class="brand">
           <span id="logo-mark" class="logo-mark" aria-hidden="true"></span>
-          <h1>SKILL<br>CEILING</h1>
+          <h1>SKILL CEILING</h1>
+          <span id="booth-name" class="booth-name hidden"></span>
         </div>
-        <p class="tagline">Five drills. Ninety seconds.<br><strong>How high can you climb?</strong></p>
-        <ul id="chips" class="chips" aria-label="The five drills"></ul>
+        <p id="hold-label" class="hold-label"></p>
+        <p id="hold-beat" class="hold-beat"><span class="beat">BEAT</span> <b id="hold-name"></b></p>
+        <p id="hold-meters" class="hold-meters"></p>
+        <p id="hold-plain" class="hold-plain"></p>
+        <p class="hold-row"><span id="hold-pips" class="pips hidden"></span><span id="hold-note" class="hold-note"></span></p>
         <div class="start-row">
           <button id="btn-start" class="btn btn-primary btn-start" type="button">START</button>
-          <button id="btn-daily" class="btn btn-ghost daily-toggle" type="button" role="switch" aria-checked="false">
+          <button id="btn-daily" class="btn btn-ghost daily-toggle lockable" type="button" role="switch" aria-checked="false">
             <span class="switch" aria-hidden="true"></span>
             <span class="daily-text"><b>Daily challenge</b><small id="daily-date">Same drills for everyone today</small></span>
           </button>
         </div>
-        <p class="controls-hint">Mouse, touch or keyboard &middot; Space or Enter to start &middot; D for daily challenge</p>
+        <p class="tagline"><strong>Beat the player before you.</strong> Five drills, ninety seconds, one sky.</p>
+        <ul id="chips" class="chips" aria-label="The five drills"></ul>
       </section>
-      <aside class="panel board-panel" aria-label="Today's top scores">
+      <aside id="title-side" class="panel board-panel" aria-label="Today's top scores">
         <h2 id="title-board-title">TODAY'S TOP 5</h2>
         <ol id="title-board" class="board-list"></ol>
-        <p id="title-board-empty" class="board-empty hidden">No scores yet today.<br>Set the first one.</p>
+        <p id="title-board-empty" class="board-empty hidden">No scores yet today. Set the first one.</p>
+        <ol id="title-rules" class="title-rules hidden"></ol>
+        <p id="title-legends" class="title-legends hidden"></p>
       </aside>
     </div>
     <footer class="title-footer">
-      <button id="btn-sound" class="btn btn-ghost" type="button">Sound: on</button>
-      <button id="btn-full" class="btn btn-ghost" type="button">Full screen</button>
+      <span class="controls-hint">Mouse, touch or keyboard<span class="unlocked"> &middot; Space or Enter to start &middot; D for daily challenge</span></span>
+      <button id="btn-sound" class="btn btn-ghost lockable" type="button">Sound: on</button>
+      <button id="btn-full" class="btn btn-ghost lockable" type="button">Full screen</button>
       <button id="btn-operator" class="btn btn-ghost" type="button" title="Hold for two seconds">Staff</button>
     </footer>
   </main>
@@ -66,59 +76,92 @@
     <p id="intro-step" class="card-step">DRILL 1 OF 5</p>
     <div class="card-head">
       <span id="intro-icon" class="card-icon" aria-hidden="true"></span>
-      <div>
+      <div class="card-names">
         <h2 id="intro-name">SNAP</h2>
         <p id="intro-skill" class="card-skill">Reaction</p>
       </div>
+      <span id="intro-count" class="card-count" aria-hidden="true"></span>
     </div>
     <p id="intro-hint" class="card-hint"></p>
     <p id="intro-control" class="card-control"></p>
+    <p id="intro-rival" class="card-rival"></p>
     <div class="card-timer"><div id="intro-timer"></div></div>
   </section>
 
-  <!-- Card shown after each drill -->
+  <!-- Card shown after each drill: both scores and who takes the skill -->
   <section id="card-outro" class="card card-outro hidden" aria-live="polite">
-    <p id="outro-skill" class="card-step">REACTION</p>
-    <p class="outro-score"><span id="outro-score">0</span><small>/100</small></p>
-    <div class="meter"><div id="outro-meter"></div></div>
+    <p id="outro-verdict" class="outro-verdict">YOU TAKE REACTION</p>
+    <div class="outro-scores">
+      <p class="outro-mine"><span>YOU</span><b id="outro-score">0</b></p>
+      <p class="outro-theirs"><span id="outro-tag">HOUSE BOT</span><b id="outro-rival">0</b></p>
+    </div>
     <p id="outro-climb" class="outro-climb">+0 m</p>
+    <p id="outro-gap" class="outro-gap"></p>
     <p id="outro-summary" class="card-control"></p>
+    <div id="outro-tally" class="tally" aria-hidden="true"></div>
   </section>
 
-  <!-- Result screen -->
+  <!-- Nobody touched anything for a while -->
+  <section id="still" class="still hidden" role="alert">
+    <p class="still-title">STILL THERE?</p>
+    <p id="still-count" class="still-count">10</p>
+    <p class="still-note">Move or press anything to keep climbing</p>
+  </section>
+
+  <!-- Result screen: the duel first, then the climb, then the tag -->
   <main id="screen-result" class="screen hidden">
+    <header id="verdict" class="verdict">
+      <p id="result-daily" class="daily-badge hidden"></p>
+      <p id="verdict-title" class="verdict-title">YOU TAKE THE LINE</p>
+      <p class="verdict-row"><span id="verdict-sub" class="verdict-sub"></span><span id="verdict-note" class="verdict-note"></span></p>
+    </header>
     <div class="result-grid">
-      <section class="result-main">
-        <p id="result-daily" class="daily-badge hidden"></p>
-        <p class="eyebrow">YOUR CEILING</p>
-        <p id="result-ceiling" class="result-ceiling">0 m</p>
-        <p id="result-rank" class="result-rank">Ground Fog</p>
-        <p id="result-next" class="result-next"></p>
-        <div class="type-box">
-          <p class="eyebrow">PLAYER TYPE</p>
-          <p id="result-type" class="result-type">The Rookie</p>
-          <p id="result-type-line" class="result-type-line"></p>
+      <section class="panel result-main rv" data-rv="2" aria-label="Both climbs">
+        <div class="duel-heads">
+          <p class="duel-me"><span>YOU</span><b id="result-ceiling">0 m</b></p>
+          <p class="duel-them"><span id="duel-tag">HOUSE BOT</span><b id="duel-rival">0 m</b></p>
         </div>
+        <canvas id="duel-climb" class="duel-climb" aria-hidden="true"></canvas>
+        <p class="result-place"><b id="result-rank" class="result-rank">Ground Fog</b><span id="result-next" class="result-next"></span></p>
+        <p class="result-kind"><b id="result-type" class="result-type">The Rookie</b><span id="result-type-line" class="result-type-line"></span></p>
         <p id="result-note" class="result-note"></p>
       </section>
 
-      <section class="result-radar" aria-label="Skill breakdown">
+      <section class="result-skills rv" data-rv="3" aria-label="Skill by skill">
+        <p id="skills-title" class="skills-title"></p>
+        <ol id="skill-list" class="skill-list"></ol>
+      </section>
+      <section class="result-radar rv" data-rv="4" aria-label="Skill chart">
         <div id="radar"></div>
-        <ul id="skill-list" class="skill-list"></ul>
+        <p class="chart-key"><span class="key-me">YOU</span><span id="legend-rival" class="key-rival"></span></p>
       </section>
 
-      <section class="panel result-side">
+      <section class="panel result-side rv" data-rv="5">
         <div id="save-box">
-          <h2>ENTER YOUR TAG</h2>
+          <h2 id="save-title">ENTER YOUR TAG</h2>
           <div id="tag-entry" class="tag-entry" role="group" aria-label="Three-letter tag"></div>
-          <button id="btn-save" class="btn btn-primary" type="button">SAVE SCORE</button>
-          <p class="controls-hint">Type letters or use the arrows &middot; Enter to save</p>
+          <button id="btn-save" class="btn btn-primary" type="button">SAVE</button>
+          <p id="save-hint" class="controls-hint">Type letters or use the arrows, then Enter</p>
+          <button id="btn-skip" class="btn-text" type="button">Leave without a tag</button>
         </div>
         <div id="saved-box" class="hidden">
-          <h2 id="saved-title">TODAY'S BOARD</h2>
+          <p id="saved-line" class="saved-line"></p>
           <p id="saved-place" class="saved-place"></p>
+          <div class="card-row">
+            <div id="card-qr" class="card-qr"></div>
+            <div class="card-side">
+              <p class="card-take">TAKE YOUR<br>CARD HOME</p>
+              <p class="card-scan"><span class="on-wide">Scan it with your phone</span><span class="on-phone">Or scan it with another phone</span></p>
+              <a id="card-open" class="card-open" target="_blank" rel="noopener">OPEN YOUR CARD</a>
+              <p class="claim"><span>CLAIM CODE</span><b id="claim-code"></b></p>
+            </div>
+          </div>
+          <h2 id="saved-title">TODAY'S BOARD</h2>
           <ol id="result-board" class="board-list"></ol>
-          <button id="btn-again" class="btn btn-primary" type="button">PLAY AGAIN</button>
+          <div class="again-row">
+            <button id="btn-next" class="btn btn-primary" type="button">NEXT CHALLENGER<small id="next-sub"></small></button>
+            <button id="btn-rematch" class="btn btn-ghost" type="button">REMATCH<small id="rematch-sub"></small></button>
+          </div>
         </div>
       </section>
     </div>
@@ -133,14 +176,21 @@
       </label>
       <label class="check"><input id="op-sound" type="checkbox"> Sound effects and music</label>
       <label class="check"><input id="op-attract" type="checkbox"> Play sound during the idle demo</label>
+      <label class="check"><input id="op-daily" type="checkbox"> Daily challenge (same drills for everyone today)</label>
+      <label class="check"><input id="op-lock" type="checkbox"> Booth lock: hide the sound, full screen and daily switches from visitors</label>
+      <label class="field field-gap">Address of the card page for the QR code (leave empty for the standard page)
+        <input id="op-card" type="url" maxlength="120" autocomplete="off" placeholder="https://...">
+      </label>
       <div class="op-row">
         <button id="op-board" class="btn btn-ghost" type="button">Open board window</button>
+        <button id="op-full" class="btn btn-ghost" type="button">Full screen</button>
         <button id="op-csv" class="btn btn-ghost" type="button">Export CSV</button>
         <button id="op-json" class="btn btn-ghost" type="button">Export backup</button>
         <button id="op-import" class="btn btn-ghost" type="button">Import backup</button>
         <input id="op-file" type="file" accept="application/json,.json" hidden>
       </div>
       <div class="op-row">
+        <button id="op-line" class="btn btn-danger" type="button">Start a new line</button>
         <button id="op-clear-day" class="btn btn-danger" type="button">Clear today's scores</button>
         <button id="op-clear-all" class="btn btn-danger" type="button">Clear all scores</button>
       </div>

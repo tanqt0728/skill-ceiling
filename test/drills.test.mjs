@@ -259,7 +259,64 @@ test('aware: wrong picks score 0 and cost points', () => {
   assert.equal(s.correct, 0);
   assert.equal(s.wrong, aware.totalMarked());
   assert.equal(aware.score(s).score, 0);
-  assert.equal(aware.summary(s), 'Found 0 of 6 · 6 wrong');
+  assert.equal(aware.summary(s), 'Found 0 of 8 · 8 wrong');
+});
+
+test('aware: the reveal says whether a round was full, partial or missed', () => {
+  const s = aware.create(mulberry32(9), ARENA);
+  assert.deepEqual(aware.AWARE_CFG.rounds, [[7, 2], [8, 3], [9, 3]]);
+  assert.deepEqual(s.roundResults, []);
+  const reveals = [];
+  runDrill(aware, s, (st) => {
+    if (st.phase === 'reveal' && reveals.length === st.round) reveals.push({ ...st.roundResults[st.round] });
+    if (st.phase !== 'pick') assert.equal(st.roundResults.length, st.phase === 'reveal' ? st.round + 1 : st.round);
+    if (st.phase !== 'pick') return [];
+    if (st.round === 0) return pickAll(st, true);
+    if (st.round === 1) return pickAll(st, st.picks < 1); // one right, two wrong
+    return []; // no answer at all
+  });
+  const expected = [
+    { outcome: 'full', need: 2, correct: 2, wrong: 0 },
+    { outcome: 'partial', need: 3, correct: 1, wrong: 2 },
+    { outcome: 'missed', need: 3, correct: 0, wrong: 0 },
+  ];
+  assert.deepEqual(s.roundResults, expected);
+  assert.deepEqual(reveals, expected);
+});
+
+test('aware: each closed round sends one reveal event with the same result', () => {
+  const s = aware.create(mulberry32(9), ARENA);
+  const { events } = runDrill(aware, s, (st) => (st.round < 2 ? pickAll(st, true) : []));
+  assert.deepEqual(events.filter((e) => e.type === 'reveal'), [
+    { type: 'reveal', round: 0, outcome: 'full', need: 2, correct: 2 },
+    { type: 'reveal', round: 1, outcome: 'full', need: 3, correct: 3 },
+    { type: 'reveal', round: 2, outcome: 'missed', need: 3, correct: 0 },
+  ]);
+});
+
+test('aware: a quick right answer is worth a little more than a slow one', () => {
+  const play = (gap) => {
+    const s = aware.create(mulberry32(5), ARENA);
+    runDrill(aware, s, (st) => (st.phase === 'pick' && st.phaseT >= gap * (st.picks + 1) ? pickAll(st, true) : []));
+    assert.equal(s.correct, 8, `gap ${gap}`);
+    return aware.score(s).score;
+  };
+  const [quick, normal, slow] = [play(0.35), play(0.7), play(0.95)];
+  assert.equal(quick, 100);
+  assert.ok(quick > normal && normal > slow, `${quick} / ${normal} / ${slow}`);
+  assert.ok(slow >= 85, 'all eight right is never worth less than 85');
+  assert.equal(aware.pickValue(0), 1);
+  assert.ok(Math.abs(aware.pickValue(9) - 0.85) < 1e-12);
+});
+
+test('aware: later rounds move faster', () => {
+  const s = aware.create(mulberry32(5), ARENA);
+  const speeds = [];
+  while (!s.done) {
+    if (s.phase === 'mark' && speeds.length === s.round) speeds.push(Math.hypot(s.dots[0].vx, s.dots[0].vy));
+    aware.step(s, DT);
+  }
+  assert.ok(speeds[0] < speeds[1] && speeds[1] < speeds[2] && speeds[2] < 0.6, speeds.join(' '));
 });
 
 test('aware: rounds use the configured dot counts and end after the picks', () => {
@@ -428,6 +485,39 @@ test('every drill is deterministic for a given seed', () => {
     };
     assert.equal(snap(77), snap(77), name);
   }
+});
+
+test('every drill has a running score that starts at 0 and ends on the final score', () => {
+  const plays = {
+    react: [react, (s) => (s.phase === 'go' && s.t - s.goAt >= 0.3 ? [down()] : [])],
+    flick: [flick, (s) => (s.t - s.target.born > 0.6 ? [down(s.target.x, s.target.y)] : [])],
+    track: [track, (s) => (s.t < 8 ? [{ type: 'move', x: s.orb.x, y: s.orb.y }] : [{ type: 'up' }])],
+    aware: [aware, (s) => pickAll(s, s.round < 2)],
+    timing: [timing, (s) => (s.t < 7 && Math.abs(angDiff(s.theta, s.phi)) < 0.08 ? [down()] : [])],
+  };
+  for (const [name, [mod, play]] of Object.entries(plays)) {
+    const s = mod.create(mulberry32(3), ARENA);
+    assert.equal(mod.running(s), 0, name);
+    runDrill(mod, s, (st) => {
+      const v = mod.running(st);
+      assert.ok(v >= 0 && v <= 100, `${name}: ${v}`);
+      return play(st);
+    });
+    const { score } = mod.score(s);
+    assert.ok(score > 20 && score < 100, `${name}: ${score}`);
+    assert.ok(Math.abs(mod.running(s) - score) <= 0.6, `${name}: running ${mod.running(s)}, final ${score}`);
+  }
+});
+
+test('track: the running score never falls, even when the pointer leaves the orb', () => {
+  const s = track.create(mulberry32(8), ARENA);
+  let last = 0;
+  runDrill(track, s, (st) => {
+    assert.ok(track.running(st) >= last);
+    last = track.running(st);
+    return Math.floor(st.t * 2) % 2 ? [{ type: 'up' }] : [{ type: 'move', x: st.orb.x, y: st.orb.y }];
+  });
+  assert.ok(last > 20);
 });
 
 test('every drill reports scores from 0 to 100 and a text summary', () => {

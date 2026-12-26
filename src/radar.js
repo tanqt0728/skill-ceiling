@@ -22,6 +22,11 @@ export function radarPolygon(scores) {
   return cleanScores(scores).map((s, i) => radarPoint(i, Math.max(0.04, s / 100)).map(fmt).join(',')).join(' ');
 }
 
+/**
+ * @param {Array<number>} scores
+ * @param {{labels?: boolean, rival?: (Array<number>|null)}} [opt] rival: a second set of scores, drawn over the
+ *   player's amber shape as a white dashed outline
+ */
 export function radarSVG(scores, opt = {}) {
   const s = cleanScores(scores);
   const labels = opt.labels !== false;
@@ -34,8 +39,12 @@ export function radarSVG(scores, opt = {}) {
   }).join('');
   const dots = s.map((v, i) => {
     const [x, y] = radarPoint(i, Math.max(0.04, v / 100));
-    return `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.5" fill="#4df0c8"/>`;
+    return `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.5" fill="#ffb547"/>`;
   }).join('');
+  const rival = opt.rival
+    ? `<polygon points="${radarPolygon(opt.rival)}" fill="none" stroke="#0a0f2a" stroke-width="5" stroke-linejoin="round" opacity="0.55"/>` +
+      `<polygon points="${radarPolygon(opt.rival)}" fill="none" stroke="#f5f7ff" stroke-width="2.2" stroke-dasharray="6 4" stroke-linejoin="round"/>`
+    : '';
   const text = labels
     ? SKILLS.map((skill, i) => {
         const [x, y] = radarPoint(i, 1.24);
@@ -45,8 +54,8 @@ export function radarSVG(scores, opt = {}) {
   return (
     `<svg viewBox="0 0 ${SIZE} ${SIZE}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skill chart: ${SKILLS.map((k, i) => `${k.label} ${s[i]}`).join(', ')}">` +
     grid + spokes +
-    `<polygon points="${radarPolygon(s)}" fill="rgba(77,240,200,0.3)" stroke="#4df0c8" stroke-width="2.5" stroke-linejoin="round"/>` +
-    dots + text +
+    `<polygon points="${radarPolygon(s)}" fill="rgba(255,181,71,0.3)" stroke="#ffb547" stroke-width="2.5" stroke-linejoin="round"/>` +
+    rival + dots + text +
     '</svg>'
   );
 }

@@ -5,7 +5,7 @@ import {
   SCORES_KEY, SETTINGS_KEY, MAX_ENTRIES, DEFAULT_TAG, REPLACEMENT_TAG,
   sanitizeTag, normalizeEntry, sortEntries, addEntry, rankOf, dayKey, entriesForDay, removeDay, dailyForDay, normalEntries,
   mergeEntries, mergeImport, pruneEntries, toCSV, parseImport, makeId, loadEntries, saveEntries,
-  sanitizeBooth, loadSettings, saveSettings,
+  sanitizeBooth, sanitizeCardBase, loadSettings, saveSettings, DEFAULT_SETTINGS, claimCode, dayTotals,
 } from '../src/leaderboard.js';
 
 const memoryStorage = () => {
@@ -126,8 +126,8 @@ test('merge: duplicates collapse, invalid rows vanish', () => {
 test('csv: header, ranks, and quoting', () => {
   const csv = toCSV([entry({ id: 'x', archetype: 'The Shot-Caller' }), entry({ id: 'y', skills: [100, 90, 80, 70, 60], tag: 'top' })]);
   const lines = csv.trim().split('\n');
-  assert.equal(lines[0], 'rank,tag,ceiling_m,reaction,aim,tracking,awareness,timing,type,time_utc,daily');
-  assert.equal(lines[1], `1,TOP,8000,100,90,80,70,60,The Opener,${new Date(T0).toISOString()},`);
+  assert.equal(lines[0], 'rank,tag,ceiling_m,reaction,aim,tracking,awareness,timing,type,time_utc,daily,guest,claim_code');
+  assert.equal(lines[1], `1,TOP,8000,100,90,80,70,60,The Opener,${new Date(T0).toISOString()},,,${claimCode('y')}`);
   assert.match(lines[2], /^2,ACE,5000,70,60,50,40,30,The Shot-Caller,/);
   assert.equal(toCSV([]).trim().split('\n').length, 1);
 });
@@ -166,8 +166,19 @@ test('storage: corrupt or blocked storage never throws', () => {
   assert.deepEqual(loadEntries(st), []);
   assert.deepEqual(loadEntries(brokenStorage()), []);
   assert.equal(saveEntries(brokenStorage(), []), false);
-  assert.deepEqual(loadSettings(brokenStorage()), { booth: '', sound: true, attractSound: false, daily: false });
+  assert.deepEqual(loadSettings(brokenStorage()), DEFAULT_SETTINGS);
   assert.equal(saveSettings(brokenStorage(), {}), false);
+});
+
+test('storage: a score with an impossible date is dropped, also from an import', () => {
+  // A Date ends at 8.64e15. One such row used to stop the game and the board at start-up.
+  const rows = [entry(), ...[8.64e15, 8.64e15 + 1, 1e16, 1e300].map((ts, i) => entry({ id: `bad${i}`, ts }))];
+  const st = memoryStorage();
+  st.setItem(SCORES_KEY, JSON.stringify(rows));
+  assert.deepEqual(loadEntries(st).map((e) => e.id), ['a1']);
+  assert.deepEqual(parseImport(JSON.stringify(rows)).map((e) => e.id), ['a1']);
+  assert.deepEqual(mergeImport([], rows).entries?.map((e) => e.id) ?? mergeImport([], rows).map((e) => e.id), ['a1']);
+  for (const e of loadEntries(st)) assert.match(dayKey(e.ts, -840), /^\d{4}-\d\d-\d\d$/);
 });
 
 test('storage: tampered scores are cleaned on load', () => {
@@ -180,10 +191,11 @@ test('storage: tampered scores are cleaned on load', () => {
 
 test('settings: defaults, round trip and booth name cleaning', () => {
   const st = memoryStorage();
-  assert.deepEqual(loadSettings(st), { booth: '', sound: true, attractSound: false, daily: false });
+  assert.deepEqual(loadSettings(st), { booth: '', sound: true, attractSound: false, daily: false, boothLock: false, cardBase: '' });
+  assert.deepEqual(loadSettings(st), DEFAULT_SETTINGS);
   saveSettings(st, { booth: '  <b>Main Stage</b>  ', sound: false, attractSound: true });
   assert.ok(st.map.has(SETTINGS_KEY));
-  assert.deepEqual(loadSettings(st), { booth: 'bMain Stage/b', sound: false, attractSound: true, daily: false });
+  assert.deepEqual(loadSettings(st), { ...DEFAULT_SETTINGS, booth: 'bMain Stage/b', sound: false, attractSound: true });
   assert.equal(sanitizeBooth('x'.repeat(100)).length, 40);
   assert.equal(sanitizeBooth(null), '');
   assert.equal(sanitizeBooth('Hall\u0007 B'), 'Hall B');
@@ -236,11 +248,12 @@ test("daily: clearing today's scores clears today's daily runs too", () => {
   assert.deepEqual(removeDay(list, T0, 0).map((e) => e.id).sort(), ['yesterdayDaily', 'yesterdayNormal']);
 });
 
-test('daily: the CSV marks daily runs in a last column', () => {
+test('daily: the CSV marks daily runs in their own column', () => {
   const lines = toCSV([entry({ id: 'n' }), entry({ id: 'd', daily: D1, skills: [90, 90, 90, 90, 90] })]).trim().split('\n');
-  assert.ok(lines[0].endsWith(',time_utc,daily'));
-  assert.ok(lines[1].startsWith('1,ACE,9000,') && lines[1].endsWith(`,${D1}`), lines[1]);
-  assert.ok(lines[2].endsWith(','), lines[2]);
+  const at = lines[0].split(',').indexOf('daily');
+  assert.ok(lines[1].startsWith('1,ACE,9000,'), lines[1]);
+  assert.equal(lines[1].split(',')[at], D1);
+  assert.equal(lines[2].split(',')[at], '');
   assert.equal(lines[2].split(',').length, lines[0].split(',').length);
 });
 
@@ -261,11 +274,11 @@ test('daily: the switch is off by default and is stored with the settings', () =
   const st = memoryStorage();
   assert.equal(loadSettings(st).daily, false);
   saveSettings(st, { booth: 'Hall', sound: true, attractSound: false, daily: true });
-  assert.deepEqual(loadSettings(st), { booth: 'Hall', sound: true, attractSound: false, daily: true });
+  assert.deepEqual(loadSettings(st), { ...DEFAULT_SETTINGS, booth: 'Hall', daily: true });
   saveSettings(st, { booth: 'Hall', daily: 'yes' });
   assert.equal(loadSettings(st).daily, false);
   st.setItem(SETTINGS_KEY, '{"booth":"Old","sound":false}'); // written by an older version
-  assert.deepEqual(loadSettings(st), { booth: 'Old', sound: false, attractSound: false, daily: false });
+  assert.deepEqual(loadSettings(st), { ...DEFAULT_SETTINGS, booth: 'Old', sound: false });
   assert.equal(loadSettings(brokenStorage()).daily, false);
 });
 
@@ -373,4 +386,85 @@ test('import: a backup is read in full, then cut by the same rule, and the cut i
 
   const small = mergeImport(board, parseImport(JSON.stringify([entry({ id: 'n1' }), entry({ id: 'todayLow' })])), MAX_ENTRIES, T0, 0);
   assert.deepEqual([small.read, small.added, small.leftOutFile, small.leftOutBoard], [2, 1, 0, 0]);
+});
+
+// ---------- guests, claim codes and booth settings ----------
+
+test('guests: a walk-off counts in totals and exports, but has no place on any board', () => {
+  const list = mergeEntries([], [
+    entry({ id: 'walkOff', guest: true, skills: [99, 99, 99, 99, 99] }),
+    entry({ id: 'first', skills: [80, 80, 80, 80, 80] }),
+    entry({ id: 'second' }),
+    entry({ id: 'dailyGuest', guest: true, daily: D1, skills: [98, 98, 98, 98, 98] }),
+    entry({ id: 'daily', daily: D1 }),
+  ]);
+  assert.equal(list.length, 5);
+  assert.deepEqual(entriesForDay(list, T0, 0).map((e) => e.id), ['first', 'second']);
+  assert.deepEqual(dailyForDay(list, D1).map((e) => e.id), ['daily']);
+  assert.deepEqual(normalEntries(list).map((e) => e.id), ['first', 'second']);
+  assert.equal(rankOf(list, 'first'), 1, 'a guest above takes no place');
+  assert.equal(rankOf(list, 'walkOff'), 0);
+  assert.deepEqual(dayTotals(list, T0, 0), { runs: 5, guests: 2, daily: 2 });
+  assert.deepEqual(dayTotals(list, T0 + DAY, 0), { runs: 0, guests: 0, daily: 0 });
+  const rows = toCSV(list).trim().split('\n').map((l) => l.split(','));
+  const guest = rows[0].indexOf('guest');
+  assert.deepEqual(rows.slice(1).map((r) => [r[0], r[guest]]), [['', 'yes'], ['', 'yes'], ['1', ''], ['2', ''], ['3', '']]);
+  assert.deepEqual(removeDay(list, T0, 0), [], 'clearing today clears the guests too');
+});
+
+test('guests: the mark is stored, and only a real true counts', () => {
+  const st = memoryStorage();
+  const list = mergeEntries([], [entry({ id: 'g', guest: true }), entry({ id: 'n' })]);
+  saveEntries(st, list, T0, 0);
+  assert.deepEqual(loadEntries(st), list);
+  assert.equal(loadEntries(st).find((e) => e.id === 'g').guest, true);
+  for (const v of ['yes', 1, 'false', null, undefined, false]) assert.equal('guest' in normalizeEntry(entry({ guest: v })), false, String(v));
+});
+
+test('guests: on a full board they make room before the runs people signed', () => {
+  const list = mergeEntries([], [
+    entry({ id: 'guestHigh', guest: true, skills: [90, 90, 90, 90, 90] }),
+    entry({ id: 'low', skills: [1, 1, 1, 1, 1] }),
+    entry({ id: 'high' }),
+    entry({ id: 'oldGuest', guest: true, skills: [95, 95, 95, 95, 95], ts: T0 - DAY }),
+    entry({ id: 'old', skills: [2, 2, 2, 2, 2], ts: T0 - DAY }),
+  ], Infinity);
+  assert.deepEqual(pruneEntries(list, 4, T0, 0).map((e) => e.id).sort(), ['guestHigh', 'high', 'low', 'old']);
+  assert.deepEqual(pruneEntries(list, 2, T0, 0).map((e) => e.id).sort(), ['high', 'low']);
+});
+
+test('claim code: four characters nobody can mix up, always the same for a run', () => {
+  const seen = new Map();
+  for (let i = 0; i < 3000; i++) {
+    const id = makeId(T0 + i * 1000, (i * 0.6180339887) % 1);
+    const code = claimCode(id);
+    assert.match(code, /^[CDFHJKMNPQRTVWXY23479]{4}$/);
+    assert.equal(claimCode(id), code);
+    seen.set(code, (seen.get(code) || 0) + 1);
+  }
+  assert.ok(seen.size > 2950, `${seen.size} different codes for 3000 runs`);
+  assert.notEqual(claimCode('mj3k-1x'), claimCode('mj3k-1y'));
+  assert.equal(claimCode('x'.repeat(60)), claimCode(normalizeEntry(entry({ id: 'x'.repeat(60) })).id), 'a cut id keeps its code');
+  for (const id of [null, undefined, '', 7]) assert.equal(claimCode(id).length, 4);
+});
+
+test('claim code: the CSV lists it for every run, also for runs of the first version', () => {
+  const st = memoryStorage();
+  st.setItem(SCORES_KEY, '[{"id":"mj3k-1x","tag":"ACE","score":5000,"skills":[70,60,50,40,30],"archetype":"The Opener","ts":1799488800000}]');
+  const [head, row] = toCSV(loadEntries(st)).trim().split('\n').map((l) => l.split(','));
+  assert.equal(head.at(-1), 'claim_code');
+  assert.equal(row.at(-1), claimCode('mj3k-1x'));
+});
+
+test('settings: booth lock and card address', () => {
+  const st = memoryStorage();
+  assert.deepEqual([loadSettings(st).boothLock, loadSettings(st).cardBase], [false, '']);
+  saveSettings(st, { boothLock: true, cardBase: ' https://example.org/skill-ceiling/card.html?x=1#old ' });
+  assert.deepEqual(loadSettings(st), { ...DEFAULT_SETTINGS, boothLock: true, cardBase: 'https://example.org/skill-ceiling/card.html' });
+  saveSettings(st, { boothLock: 'yes', cardBase: 'http://example.org/' });
+  assert.deepEqual(loadSettings(st), DEFAULT_SETTINGS);
+  assert.equal(sanitizeCardBase('https://example.org'), 'https://example.org/');
+  for (const bad of [null, undefined, '', 'card.html', 'http://example.org/card.html', 'javascript:alert(1)', 'data:text/html,x', 'https://', 'https://user:pw@localhost/', `https://example.org/${'a'.repeat(200)}`,
+    "https://example.org/'x", 42, {}]) assert.equal(sanitizeCardBase(bad), '', String(bad));
+  assert.ok(!/["<>\s]/.test(sanitizeCardBase('https://example.org/a"b<c> d')));
 });

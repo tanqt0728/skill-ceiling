@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { esc, boardRows, boardRowsHTML, placeText, importText } from '../src/markup.js';
+import { esc, boardRows, boardRowsHTML, duelHTML, pipsHTML, placeText, importText, tallyHTML } from '../src/markup.js';
 import { radarPoint, radarPolygon, radarSVG } from '../src/radar.js';
 import { mergeEntries } from '../src/leaderboard.js';
 import { createBot } from '../src/bot.js';
@@ -72,6 +72,16 @@ test('markup: the import line says what was added and what did not fit', () => {
 
 // ---------- radar chart ----------
 
+test('markup: the duel shows both scores and marks who took each skill', () => {
+  const taken = ['player', 'rival', 'tie', 'player', 'rival'];
+  const html = duelHTML([81, 20, 50, 90, 1], [40, 60, 50, 10, 99], taken);
+  assert.deepEqual([...html.matchAll(/<li class="(\w+)">/g)].map((m) => m[1]), taken);
+  assert.match(html, /REACTION<\/span><b>81<\/b><i>40<\/i>/);
+  assert.deepEqual([...tallyHTML(['player', 'tie']).matchAll(/class="(\w+)"/g)].map((m) => m[1]), ['player', 'tie', 'open', 'open', 'open']);
+  for (const wins of [0, 1, 2, 3]) assert.equal(pipsHTML(wins).split('pip on').length - 1, wins);
+  assert.equal(pipsHTML(1).split('class="pip').length - 1, 3);
+});
+
 test('radar: the first axis points up and a full score reaches the rim', () => {
   const [x, y] = radarPoint(0, 1);
   assert.ok(Math.abs(x - 120) < 1e-9);
@@ -92,6 +102,14 @@ test('radar: the polygon has five points and grows with the scores', () => {
   const radius = (p) => { const [x, y] = p.split(',').map(Number); return Math.hypot(x - 120, y - 120); };
   assert.ok(small.every((p, i) => radius(p) < radius(big[i])));
   assert.ok(radarPolygon([0, 0, 0, 0, 0]).split(' ').every((p) => radius(p) > 0), 'a zero score still draws a point');
+});
+
+test('radar: a rival is a second, dashed outline', () => {
+  const scores = [80, 70, 60, 50, 40];
+  assert.ok(!radarSVG(scores).includes('stroke-dasharray'));
+  const svg = radarSVG(scores, { rival: [10, 20, 30, 40, 50] });
+  assert.match(svg, /stroke-dasharray/);
+  assert.ok(svg.includes(radarPolygon([10, 20, 30, 40, 50])));
 });
 
 test('radar: the SVG is well formed and names every skill', () => {
@@ -154,7 +172,7 @@ test('offline cache: the service worker lists every file the pages load', () => 
   const listed = [...sw.matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]).filter((p) => p !== './');
   assert.ok(listed.length > 20);
   for (const p of listed) assert.ok(existsSync(join(ROOT, p)), `sw.js lists a missing file: ${p}`);
-  const needed = files.map(rel).filter((p) => p.startsWith('src/') || ['index.html', 'board.html', 'styles.css', 'icon.svg', 'manifest.webmanifest'].includes(p));
+  const needed = files.map(rel).filter((p) => p.startsWith('src/') || ['index.html', 'board.html', 'card.html', 'styles.css', 'board.css', 'card.css', 'icon.svg', 'manifest.webmanifest'].includes(p));
   for (const p of needed) assert.ok(listed.includes(p), `sw.js does not cache ${p}`);
   assert.equal(new Set(listed).size, listed.length, 'duplicate entries');
 });
@@ -169,7 +187,7 @@ test('modules: every relative import points at a file that exists', () => {
 });
 
 test('game logic stays free of browser APIs', () => {
-  const pure = files.map(rel).filter((p) => /^src\/(drills\/)?[a-z]+\.js$/.test(p) && !['src/main.js', 'src/board.js', 'src/audio.js'].includes(p));
+  const pure = files.map(rel).filter((p) => /^src\/(drills\/)?[a-z]+\.js$/.test(p) && !['src/main.js', 'src/board.js', 'src/card.js', 'src/audio.js'].includes(p));
   assert.ok(pure.length >= 13, `found ${pure.length}`);
   for (const p of pure) {
     const text = readFileSync(join(ROOT, p), 'utf8');
@@ -179,13 +197,14 @@ test('game logic stays free of browser APIs', () => {
 
 test('no personal data or machine paths in the repository', () => {
   const email = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/;
-  const drivePath = /[A-Za-z]:\\\\?(Users|Documents and Settings)\b/;
+  const drivePath = /\b[A-Za-z]:(\\{1,2}|\/)(?!Program Files)[A-Za-z]/; // any folder on a drive
   const homePath = /\/(home|Users)\/[A-Za-z0-9._-]+\//;
   for (const f of files.filter((p) => /\.(js|mjs|html|css|md|json|svg|webmanifest|txt)$/i.test(p) || /LICENSE$/.test(p))) {
-    if (rel(f) === 'test/view.test.mjs') continue; // this file holds the patterns themselves
+    // This file holds the patterns themselves; the plan is in .gitignore and never leaves this computer.
+    if (['test/view.test.mjs', 'V2-SPEC.md'].includes(rel(f))) continue;
     const text = readFileSync(f, 'utf8');
     assert.ok(!email.test(text), `${rel(f)} contains an email address`);
-    assert.ok(!drivePath.test(text), `${rel(f)} contains a Windows user path`);
+    assert.ok(!drivePath.test(text), `${rel(f)} contains a Windows path of one computer`);
     assert.ok(!homePath.test(text), `${rel(f)} contains a home folder path`);
   }
 });
@@ -199,7 +218,7 @@ test('license and readme are in place', () => {
 });
 
 test('pages reference only local files (no CDN, no tracker)', () => {
-  for (const page of ['index.html', 'board.html']) {
+  for (const page of ['index.html', 'board.html', 'card.html']) {
     const html = readFileSync(join(ROOT, page), 'utf8');
     const urls = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
     assert.ok(urls.length >= 3);
@@ -211,5 +230,14 @@ test('pages reference only local files (no CDN, no tracker)', () => {
   for (const f of files.filter((p) => /src[\\/].*\.js$/.test(p))) {
     const text = readFileSync(f, 'utf8');
     assert.ok(!/\bfetch\(|XMLHttpRequest|sendBeacon|new WebSocket/.test(text), `${rel(f)} talks to a network`);
+  }
+});
+
+test('pages: the new tagline is in place, without the old one and without em dashes', () => {
+  assert.match(readFileSync(join(ROOT, 'index.html'), 'utf8'), /Beat the player before you\./);
+  for (const page of ['index.html', 'board.html', 'card.html', 'manifest.webmanifest', 'src/main.js', 'src/words.js', 'src/run.js']) {
+    const text = readFileSync(join(ROOT, page), 'utf8');
+    assert.ok(!/pro tryout/i.test(text), `${page} still says it`);
+    assert.ok(!text.includes('\u2014'), `${page} has an em dash`);
   }
 });

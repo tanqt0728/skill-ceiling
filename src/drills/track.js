@@ -13,8 +13,8 @@ export const TRACK_CFG = Object.freeze({
   speed0: 0.7, // time-warp rate at the start
   speed1: 1.45, // and at the end
   margin: 0.14,
-  floor: 0.15, // share of time on target that scores 0
-  span: 0.75, // floor + span scores 100
+  floor: 0.05, // share of time on target that scores 0: about half a second, so the climb starts almost at once
+  span: 0.9, // floor + span scores 100
 });
 
 function place(s) {
@@ -78,10 +78,19 @@ export function onTargetShare(s) {
   return s.countTime > 0 ? s.onTime / s.countTime : 0;
 }
 
+const pointsFor = (share, cfg) => 100 * clamp((share - cfg.floor) / cfg.span);
+
+/**
+ * The score so far, 0 to 100, not rounded. It divides by the whole counted
+ * time of the drill, not by the time that has passed, so it only ever rises
+ * and lands on the final score.
+ */
+export const running = (s) => pointsFor(s.onTime / (s.cfg.duration - s.cfg.grace), s.cfg);
+
 export function score(s) {
   const share = onTargetShare(s);
   return {
-    score: Math.round(100 * clamp((share - s.cfg.floor) / s.cfg.span)),
+    score: Math.round(pointsFor(share, s.cfg)),
     stats: { onTargetPct: Math.round(share * 100) },
   };
 }
